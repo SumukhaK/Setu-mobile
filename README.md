@@ -19,7 +19,7 @@ The Android app lives in `:app` and `:core:setu` and uses the vendored Setu SDK 
 ./gradlew :app:assembleDebug              # debug APK
 ```
 
-Work is tracked ticket by ticket in [docs/TDD_TICKETS.md](docs/TDD_TICKETS.md). Builders start from [docs/prompts/CURRENT_TASK.md](docs/prompts/CURRENT_TASK.md).
+Work is tracked in GitHub Issues; [docs/TDD_TICKETS.md](docs/TDD_TICKETS.md) is the index. Builders start from the selected issue and [docs/prompts/task.md](docs/prompts/task.md).
 
 <details>
 <summary>Historical walkthrough from before the SDK audit</summary>

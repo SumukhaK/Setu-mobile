@@ -8,18 +8,28 @@ Companion to the first architecture and UX audit against v1.0.1.
 
 ## Ticket status (Setu-mobile)
 
-Updated by the post-merge ritual. Desktop (DT-*) status is tracked in Setu-Desktop's copy of this file.
+Status is derived from GitHub Issues. This section is an index, not a tracker.
+Desktop (DT-*) status is tracked in Setu-Desktop's copy of this file.
 
-- [x] AT-01 · Project scaffold and SDK test seam · Done in [#4](https://github.com/SumukhaK/Setu-mobile/pull/4)
-- [x] AT-02 · Hosting foreground service and notification · Done in [#6](https://github.com/SumukhaK/Setu-mobile/pull/6)
-- [x] AT-03 · Readiness engine · Done in [#8](https://github.com/SumukhaK/Setu-mobile/pull/8)
-- [x] AT-04 · Battery and OEM readiness, MIUI install recovery · Done in [#12](https://github.com/SumukhaK/Setu-mobile/pull/12)
-- [x] AT-05 · Guided setup UI · Done in [#15](https://github.com/SumukhaK/Setu-mobile/pull/15)
-- [ ] AT-06 · Solo hosting screen
-- [ ] AT-07 · Connected desktops and End session
-- [ ] AT-08 · Debugger recovery and system pairing guidance
-- [ ] AT-09 · Managed devices (EMM)
-- [ ] AT-10 · Settings and device audit
+| Ticket | Issue | PR |
+| --- | --- | --- |
+| AT-01 Project scaffold and SDK test seam | [#20](https://github.com/SumukhaK/Setu-mobile/issues/20) | [#4](https://github.com/SumukhaK/Setu-mobile/pull/4) |
+| AT-02 Hosting foreground service and notification | [#21](https://github.com/SumukhaK/Setu-mobile/issues/21) | [#6](https://github.com/SumukhaK/Setu-mobile/pull/6) |
+| AT-03 Readiness engine | [#22](https://github.com/SumukhaK/Setu-mobile/issues/22) | [#8](https://github.com/SumukhaK/Setu-mobile/pull/8) |
+| AT-04 Battery and OEM readiness, MIUI install recovery | [#23](https://github.com/SumukhaK/Setu-mobile/issues/23) | [#12](https://github.com/SumukhaK/Setu-mobile/pull/12) |
+| AT-05 Guided setup UI | [#24](https://github.com/SumukhaK/Setu-mobile/issues/24) | [#15](https://github.com/SumukhaK/Setu-mobile/pull/15) |
+| AT-06 Solo hosting screen | [#25](https://github.com/SumukhaK/Setu-mobile/issues/25) | [#18](https://github.com/SumukhaK/Setu-mobile/pull/18) |
+| AT-07 Connected desktops and End session | [#26](https://github.com/SumukhaK/Setu-mobile/issues/26) | — |
+| AT-08 Debugger recovery and system pairing guidance | [#27](https://github.com/SumukhaK/Setu-mobile/issues/27) | — |
+| AT-09 Managed devices (EMM) | [#28](https://github.com/SumukhaK/Setu-mobile/issues/28) | — |
+| AT-10 Settings and device audit | [#29](https://github.com/SumukhaK/Setu-mobile/issues/29) | — |
+
+## How to run a task
+
+1. Pick the lowest-numbered open `task` issue whose dependencies are closed.
+2. Fill [`prompts/task.md`](prompts/task.md) with that issue and give it to one worker.
+3. One branch, one PR, `Closes #N`, proof; the worker stops at the PR.
+4. Merge closes the issue. There is no status document to update.
 
 ---
 
@@ -270,19 +280,19 @@ The repos are still wireframes, so the tickets fix a stack. Change it once, here
 
 ### AT-03 · Readiness engine
 - **Files:** `core/readiness/.../SetupPathDetector.kt` (API level + `ConnectivityManager` transport → `WirelessDebugging` or `UsbTcpip`), `DeveloperOptionsCheck.kt` (`Settings.Global.DEVELOPMENT_SETTINGS_ENABLED`), `WirelessDebuggingCheck.kt` (best effort; confirm via SDK `Online.adbdEndpoint` and `warning`), `NotificationCheck.kt`, `RecheckOnResume.kt`.
-- **Tests first:** P04 (branch selection for 10/Wi-Fi, 11/Wi-Fi, 15/cellular; policy can forbid the USB fallback). The USB-fallback permission is an input to the detector here; its EMM source (an app restriction) is wired in AT-09 (CODEBASE_MEMORY AD-12).
+- **Tests first:** P04 (branch selection for 10/Wi-Fi, 11/Wi-Fi, 15/cellular; policy can forbid the USB fallback). The USB-fallback permission is an input to the detector here; its EMM source (an app restriction) is wired in AT-09 (TECHNICAL.md AD-12).
 - **SDK binding:** `ConnectionState.Online.adbdEndpoint`, `Online.warning` (`adbd_unreachable`).
 
 ### AT-04 · Battery and OEM readiness, MIUI install recovery
 - **Files:** `core/readiness/.../BatteryCheck.kt` (`isIgnoringBatteryOptimizations`), `oem/Oem.kt` (manufacturer → vendor family), `oem/OemIntents.kt` (resolve before launch, fall back to system battery settings and app details), `Readiness.kt` (adds `Step.BATTERY`), `AndroidManifest.xml` (`<queries>`).
 - **Tests first:** P04 OEM part (vendor detection, only resolvable destinations offered, app-details fallback always present), battery YES/NO. The P06 denial path (hosting continues without notification permission) is already covered by AT-02's `HostingServiceTest`; the in-app Stop is AT-06.
-- **MIUI install recovery:** AT-04 only detects the Xiaomi family (`Oem.XIAOMI`). The help sheet itself (`MiuiInstallSheet.kt`) is UI and moves to AT-05 (CODEBASE_MEMORY AD-13).
+- **MIUI install recovery:** AT-04 only detects the Xiaomi family (`Oem.XIAOMI`). The help sheet itself (`MiuiInstallSheet.kt`) is UI and moves to AT-05 (TECHNICAL.md AD-13).
 - **SDK binding:** none (platform only).
 
 ### AT-05 · Guided setup UI
 - **Files:** new `:feature:setup` module: `DeviceProbe.kt` (one snapshot of the AT-03/AT-04 readers), `SetupViewModel.kt`, `SetupScreen.kt` (stateful wrapper + stateless `SetupContent`), `SettingsIntents.kt`, `steps/*.kt` (Developer options, Wireless debugging, USB tcpip bootstrap with endpoint check, notifications, battery and OEM destinations), `MiuiInstallHelp.kt` (moved from AT-04, shown for `Oem.XIAOMI`). Attaches `RecheckOnResume`. `MainActivity` shows the setup screen.
 - **Tests first:** P04 end to end with fakes; the USB branch requires `Online.adbdEndpoint == 127.0.0.1:5555` before "unplug"; Unsupported shows the IT/Wi-Fi message; resume re-reads the device; no text field for any code (P05 phone half, partial).
-- **SDK binding:** `ConnectionState` (injected `StateFlow`; the live flow from hosting is wired in AT-06, CODEBASE_MEMORY AD-14), `Online.adbdEndpoint`.
+- **SDK binding:** `ConnectionState` (injected `StateFlow`; the live flow from hosting is wired in AT-06, TECHNICAL.md AD-14), `Online.adbdEndpoint`.
 
 ### AT-06 · Solo hosting screen
 - **Files:** `core/setu/.../SetuHost.kt` (+ `pair()`), `SetuManagerHost.kt`; `app/.../service/HostingRegistry.kt` (process-wide live state, fed by `HostingService`); new `:feature:host` module: `HostViewModel.kt`, `HostScreen.kt` (+ stateless `HostContent`); `MainActivity.kt` (Prepare / Host tabs, live state into setup and host); `app/build.gradle.kts` (build-time default relay URL).
