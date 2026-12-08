@@ -22,7 +22,9 @@ fun SessionRow(
 ) {
     val unnamed = stringResource(R.string.host_unnamed_computer)
     val label = session.peerLabel.ifBlank { unnamed }
-    val transport = session.transport.ifBlank { unnamed }
+    val transport = session.transport.ifBlank {
+        stringResource(R.string.host_session_transport_unknown)
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),

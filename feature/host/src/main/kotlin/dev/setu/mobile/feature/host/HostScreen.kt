@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,7 +34,6 @@ fun HostContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -57,9 +54,6 @@ fun HostContent(
             state.warning?.let { Text(stringResource(R.string.host_warning, it)) }
         }
         state.message?.let { Text(messageText(it)) }
-        if (state.status == HostStatus.ONLINE) {
-            SessionsList(state.sessions, state.endingIds, onEndSession)
-        }
         if (state.status == HostStatus.IDLE) {
             Button(onClick = onStart, enabled = state.canStart) { Text(stringResource(R.string.host_start)) }
         }
@@ -68,6 +62,14 @@ fun HostContent(
         }
         if (state.canStop) {
             Button(onClick = onStop) { Text(stringResource(R.string.host_stop)) }
+        }
+        if (state.status == HostStatus.ONLINE) {
+            SessionsList(
+                state.sessions,
+                state.endingIds,
+                onEndSession,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

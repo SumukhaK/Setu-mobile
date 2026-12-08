@@ -1,14 +1,17 @@
-package dev.setu.mobile.feature.host
+﻿package dev.setu.mobile.feature.host
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
 import dev.genadb.sdk.DeviceSession
 import dev.genadb.sdk.PathState
 import org.junit.Assert.assertEquals
@@ -51,7 +54,7 @@ class HostContentTest {
         var stops = 0
         render(state(HostStatus.ONLINE, deviceId = "dev-1"), onStop = { stops++ })
 
-        compose.onNodeWithText("Stop hosting").performScrollTo().performClick()
+        compose.onNodeWithText("Stop hosting").performClick()
 
         assertEquals(1, stops)
     }
@@ -139,6 +142,44 @@ class HostContentTest {
         compose.onNodeWithText("Connected as (unverified): Unnamed computer").assertExists()
     }
 
+    // AT-07 / P22: a blank transport is unknown, not "Unnamed computer".
+    @Test
+    fun p22BlankTransportIsUnknownNotTheNameFallback() {
+        render(
+            state(
+                HostStatus.ONLINE,
+                sessionRows = SessionRows(
+                    listOf(DeviceSession("s1", "alice", "", "adb", 0, PathState.UP)),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText("Transport: unknown").assertExists()
+        compose.onAllNodesWithText("Transport: Unnamed computer").assertCountEquals(0)
+    }
+
+    // AT-07 / P10: many sessions scroll while the status and code stay visible.
+    @Test
+    fun p10ManySessionsScrollWithTheStatusAndCodeVisible() {
+        val sessions = (0 until 25).map { index ->
+            DeviceSession("s$index", "desk-$index", "lan", "adb", 0, PathState.UP)
+        }
+        render(
+            state(
+                HostStatus.ONLINE,
+                deviceId = "dev-1",
+                pairingCode = "1234-567890",
+                sessionRows = SessionRows(sessions),
+            ),
+        )
+
+        compose.onNodeWithTag("sessionsList").performScrollToNode(
+            hasText("Connected as (unverified): desk-24"),
+        )
+        compose.onNodeWithText("Connected as (unverified): desk-24").assertExists()
+        compose.onNodeWithText("1234-567890").assertExists()
+    }
+
     // AT-07 / P14: DOWN and LOST are distinct row states.
     @Test
     fun p14PathDownAndLostAreShown() {
@@ -224,3 +265,4 @@ class HostContentTest {
         endingIds = sessionRows.endingIds,
     )
 }
+

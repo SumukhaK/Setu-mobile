@@ -22,6 +22,7 @@
     <string name="host_sessions_empty">No connected desktops.</string>
     <string name="host_session_label">Connected as (unverified): %1$s</string>
     <string name="host_session_transport">Transport: %1$s</string>
+    <string name="host_session_transport_unknown">unknown</string>
     <string name="host_session_path_up">Path: up</string>
     <string name="host_session_path_down">Path: reconnecting</string>
     <string name="host_session_path_lost">Path: lost</string>
