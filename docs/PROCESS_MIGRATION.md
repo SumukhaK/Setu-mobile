@@ -86,6 +86,38 @@ Limits remain explicit: one in-flight task per repo, a daily cap, no auto-merge,
 stop on blocked/worker-no-progress/CI-infrastructure failure. Until that policy is
 written down, GitKeeper only **shows** the next issue and waits.
 
+## Which layer catches agent mistakes (live log)
+
+Small sample from the AT-06 live run and the AT-07 build. The question is which
+deterministic layer deserves the next investment.
+
+| Where | Finding | Layer that should catch it | Actual catcher |
+| --- | --- | --- | --- |
+| AT-06 r1 | `PairFailed` repeated/stale behaviour | test | reviewer; the test only covered one failure |
+| AT-06 r1 | coroutine opt-in warning | compiler/lint | compiler warning; CI did not fail |
+| AT-06 r1 | red-run proof was partial | test/proof | reviewer |
+| AT-06 r2 | dead `PairFailure.id` | static/dead-code | reviewer |
+| AT-06 r2 | equality-based clearing resurfaced after reconnect | test | reviewer; no reconnect-cycle test |
+| AT-06 r2 | `@OptIn` on the property did not cover the initializer | compiler/lint | compiler warning |
+| AT-06 r3 | weak `.value` assertion instead of an emission | test review | reviewer |
+| AT-06 r3 | duplicated message `when` | review/maintainability | reviewer |
+| AT-07 | `LongParameterList` in the test helper | detekt/lint | detekt (failed the gate) |
+| AT-07 | SDK field/type mismatch risk (`DeviceSession`, `PathState`) | compiler | compile + SDK inspection |
+
+**Tally so far:** hard type errors **0**; compiler/lint warnings **3**; test or proof
+gaps **4**; review/design/dead-code **4**.
+
+The useful conclusion is preliminary, not universal: strong types and the SDK AAR catch
+shape errors cheaply; the expensive misses are **behavioural tests/proof** and warnings
+that CI does not fail on. That points at `allWarningsAsErrors` for main source sets and a
+stronger weak-test review, not at more prose rules.
+
+On PR size: the review fixes were small; the problem was correctness and proof, not
+bloat. One PR is not enough to answer “smaller vs cleaner”; keep measuring changed
+files/lines per ticket.
+
+Update this section after each ticket; the numbers are only useful over a larger sample.
+
 ## Follow-ups
 
 - Adopt `tools/codemap.py` and a CI freshness check.
