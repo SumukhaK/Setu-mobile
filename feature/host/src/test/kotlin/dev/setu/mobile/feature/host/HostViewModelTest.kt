@@ -159,6 +159,27 @@ class HostViewModelTest {
         }
     }
 
+    // AT-06 / P03: a failure never resurfaces when the same state is reached again after a reconnect.
+    @Test
+    fun p03PairFailureDoesNotResurfaceAfterReconnect() = runTest {
+        val online = ConnectionState.Online(deviceId = "dev-1", pairingCode = "111111")
+        val connection = MutableStateFlow<ConnectionState>(online)
+        val actions = FakeActions().apply { pairError = IllegalStateException("boom") }
+        val viewModel = HostViewModel(connection, actions, relayConfigured = true)
+
+        viewModel.uiState.test {
+            assertNull(awaitItem().message)
+            viewModel.newCode()
+            assertEquals(HostMessage.PairFailed, awaitItem().message)
+            connection.value =
+                ConnectionState.Reconnecting(attempt = 1, reason = null, retryInMs = -1)
+            assertNull(awaitItem().message)
+            connection.value = online
+            assertNull(awaitItem().message)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     // AT-06 / P10: only an Idle, relay-configured phone can start; any non-Idle state can stop.
     @Test
     fun p10StartAndStopEligibility() {

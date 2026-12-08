@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
@@ -42,23 +43,29 @@ class HostViewModel(
     private val actions: HostingActions,
     private val relayConfigured: Boolean,
 ) : ViewModel() {
-    private data class PairFailure(val connection: ConnectionState, val id: Long)
+    private data class ConnectionEmission(val state: ConnectionState, val token: Any = Any())
+
+    private data class PairFailure(val token: Any)
+
+    private val emission = connectionState
+        .map { ConnectionEmission(it) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = ConnectionEmission(connectionState.value),
+        )
 
     private val pairFailure = MutableStateFlow<PairFailure?>(null)
-    private var failureId = 0L
 
-    val uiState: StateFlow<HostUiState> = combine(connectionState, pairFailure) { state, failure ->
-        val message = when {
-            state is ConnectionState.Idle && !relayConfigured -> HostMessage.NoRelay
-            state is ConnectionState.Reconnecting && state.retryInMs >= 0 -> retryMessage(state)
-            failure != null && failure.connection == state -> HostMessage.PairFailed
-            else -> null
-        }
-        uiStateOf(state, message)
+    val uiState: StateFlow<HostUiState> = combine(emission, pairFailure) { current, failure ->
+        uiStateOf(
+            current.state,
+            messageFor(current.state, failureVisible = failure?.token === current.token),
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = uiStateOf(connectionState.value, initialMessage(connectionState.value)),
+        initialValue = uiStateOf(connectionState.value, messageFor(connectionState.value, false)),
     )
 
     fun start() = actions.start()
@@ -73,14 +80,15 @@ class HostViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (expected: Exception) {
-                pairFailure.value = PairFailure(connectionState.value, ++failureId)
+                pairFailure.value = PairFailure(emission.value.token)
             }
         }
     }
 
-    private fun initialMessage(state: ConnectionState): HostMessage? = when {
+    private fun messageFor(state: ConnectionState, failureVisible: Boolean): HostMessage? = when {
         state is ConnectionState.Idle && !relayConfigured -> HostMessage.NoRelay
         state is ConnectionState.Reconnecting && state.retryInMs >= 0 -> retryMessage(state)
+        failureVisible -> HostMessage.PairFailed
         else -> null
     }
 
