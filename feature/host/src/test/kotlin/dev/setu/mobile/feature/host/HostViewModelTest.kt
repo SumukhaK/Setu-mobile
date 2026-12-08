@@ -119,12 +119,11 @@ class HostViewModelTest {
         }
     }
 
-    // AT-06: a second consecutive failure keeps PairFailed visible instead of being silently dropped.
+    // AT-06 / P03: a later failure on a new state still shows PairFailed.
     @Test
-    fun p03PairFailureRepeatsForConsecutiveFailures() = runTest {
-        val connection = MutableStateFlow<ConnectionState>(
-            ConnectionState.Online(deviceId = "dev-1", pairingCode = "111111"),
-        )
+    fun p03PairFailureReappearsAfterAReconnect() = runTest {
+        val online = ConnectionState.Online(deviceId = "dev-1", pairingCode = "111111")
+        val connection = MutableStateFlow<ConnectionState>(online)
         val actions = FakeActions().apply { pairError = IllegalStateException("boom") }
         val viewModel = HostViewModel(connection, actions, relayConfigured = true)
 
@@ -132,8 +131,11 @@ class HostViewModelTest {
             assertNull(awaitItem().message)
             viewModel.newCode()
             assertEquals(HostMessage.PairFailed, awaitItem().message)
+            connection.value =
+                ConnectionState.Reconnecting(attempt = 1, reason = null, retryInMs = -1)
+            assertNull(awaitItem().message)
             viewModel.newCode()
-            assertEquals(HostMessage.PairFailed, viewModel.uiState.value.message)
+            assertEquals(HostMessage.PairFailed, awaitItem().message)
             cancelAndIgnoreRemainingEvents()
         }
     }

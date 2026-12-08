@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.stateIn
  * attaches and detaches; the UI reads [connectionState] and calls [pair].
  * Never call SetuManager.getInstance from the UI: it creates a second instance.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 object HostingRegistry {
     private val attached = MutableStateFlow<SetuHost?>(null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
