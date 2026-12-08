@@ -19,5 +19,7 @@ class SetuManagerHost(private val manager: SetuManager) : SetuHost {
 
     override suspend fun pair(timeoutMs: Long): String = manager.pair(timeoutMs)
 
+    override fun endSession(id: String): Boolean = manager.endSession(id)
+
     override fun refreshPolicy(): PolicyStatus = manager.refreshPolicy()
 }

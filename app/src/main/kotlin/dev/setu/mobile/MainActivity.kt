@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
                                         connectionState = HostingRegistry.connectionState,
                                         actions = actions,
                                         relayConfigured = BuildConfig.SETU_RELAY_URL.isNotBlank(),
+                                        sessions = HostingRegistry.sessions,
                                     )
                                 }
                                 HostScreen(hostViewModel)
@@ -92,4 +93,6 @@ private class ActivityHostingActions(private val context: Context) : HostingActi
     override fun stop() = HostingService.stop(context)
 
     override suspend fun pair(): String = HostingRegistry.pair()
+
+    override fun endSession(id: String): Boolean = HostingRegistry.endSession(id)
 }

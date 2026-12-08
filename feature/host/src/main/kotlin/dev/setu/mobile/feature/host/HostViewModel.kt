@@ -3,6 +3,7 @@ package dev.setu.mobile.feature.host
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.genadb.sdk.ConnectionState
+import dev.genadb.sdk.DeviceSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +18,7 @@ interface HostingActions {
     fun start()
     fun stop()
     suspend fun pair(): String
+    fun endSession(id: String): Boolean
 }
 
 data class HostUiState(
@@ -27,6 +29,8 @@ data class HostUiState(
     val canStart: Boolean,
     val canStop: Boolean,
     val message: HostMessage?,
+    val sessions: List<DeviceSession> = emptyList(),
+    val endingIds: Set<String> = emptySet(),
 )
 
 enum class HostStatus { IDLE, STARTING, ONLINE, RECONNECTING, BLOCKED, POLICY_MISSING }
@@ -42,6 +46,7 @@ class HostViewModel(
     private val connectionState: StateFlow<ConnectionState>,
     private val actions: HostingActions,
     private val relayConfigured: Boolean,
+    private val sessions: StateFlow<List<DeviceSession>> = MutableStateFlow(emptyList()),
 ) : ViewModel() {
     private data class ConnectionEmission(val state: ConnectionState, val token: Any = Any())
 
@@ -56,21 +61,39 @@ class HostViewModel(
         )
 
     private val pairFailure = MutableStateFlow<PairFailure?>(null)
+    private val ending = MutableStateFlow<Set<String>>(emptySet())
 
-    val uiState: StateFlow<HostUiState> = combine(emission, pairFailure) { current, failure ->
+    val uiState: StateFlow<HostUiState> = combine(emission, pairFailure, sessions, ending) {
+        current, failure, currentSessions, endingIds ->
+        val ids = currentSessions.map { it.id }.toSet()
         uiStateOf(
             current.state,
             messageFor(current.state, failureVisible = failure?.token === current.token),
+            currentSessions,
+            endingIds intersect ids,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = uiStateOf(connectionState.value, messageFor(connectionState.value, false)),
+        initialValue = uiStateOf(
+            connectionState.value,
+            messageFor(connectionState.value, false),
+            sessions.value,
+            emptySet(),
+        ),
     )
 
     fun start() = actions.start()
 
     fun stop() = actions.stop()
+
+    fun endSession(id: String) {
+        if (id in ending.value) return
+        ending.value = ending.value + id
+        if (!actions.endSession(id)) {
+            ending.value = ending.value - id
+        }
+    }
 
     fun newCode() {
         viewModelScope.launch {
@@ -95,7 +118,12 @@ class HostViewModel(
     private fun retryMessage(state: ConnectionState.Reconnecting): HostMessage =
         HostMessage.RetryIn(ceil(state.retryInMs / MILLIS_PER_SECOND).toLong())
 
-    private fun uiStateOf(state: ConnectionState, message: HostMessage?): HostUiState {
+    private fun uiStateOf(
+        state: ConnectionState,
+        message: HostMessage?,
+        sessions: List<DeviceSession>,
+        endingIds: Set<String>,
+    ): HostUiState {
         val status = when (state) {
             ConnectionState.Idle -> HostStatus.IDLE
             ConnectionState.Starting -> HostStatus.STARTING
@@ -112,6 +140,8 @@ class HostViewModel(
             canStart = status == HostStatus.IDLE && relayConfigured,
             canStop = status != HostStatus.IDLE,
             message = message,
+            sessions = sessions,
+            endingIds = endingIds,
         )
     }
 }

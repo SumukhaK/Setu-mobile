@@ -34,10 +34,20 @@ class FakeSetuHost : SetuHost {
     var pairCount: Int = 0
         private set
 
+    /** Scripted result and recorded ids for [endSession] (AT-07). */
+    var endSessionResult: Boolean = true
+    val endedSessions = mutableListOf<String>()
+
+
     override suspend fun pair(timeoutMs: Long): String {
         pairCount++
         pairError?.let { throw it }
         return pairResult
+    }
+
+    override fun endSession(id: String): Boolean {
+        endedSessions += id
+        return endSessionResult
     }
 
     override fun start(config: SetuConfig?) {

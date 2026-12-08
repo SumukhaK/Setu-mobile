@@ -2,6 +2,8 @@ package dev.setu.mobile.feature.host
 
 import app.cash.turbine.test
 import dev.genadb.sdk.ConnectionState
+import dev.genadb.sdk.DeviceSession
+import dev.genadb.sdk.PathState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -209,6 +211,40 @@ class HostViewModelTest {
         assertEquals(HostMessage.NoRelay, viewModel.uiState.value.message)
     }
 
+    // AT-07 / P10: sessions are exposed; End is optimistic until the snapshot drops the id.
+    @Test
+    fun p10SessionsAreExposedAndEndStaysUntilTheSnapshotDrops() {
+        val connection = MutableStateFlow<ConnectionState>(ConnectionState.Online(deviceId = "dev-1"))
+        val sessions = MutableStateFlow(listOf(session("s1"), session("s2")))
+        val actions = FakeActions()
+        val viewModel = HostViewModel(connection, actions, relayConfigured = true, sessions = sessions)
+
+        assertEquals(listOf("s1", "s2"), viewModel.uiState.value.sessions.map { it.id })
+
+        viewModel.endSession("s1")
+        assertEquals(setOf("s1"), viewModel.uiState.value.endingIds)
+        assertEquals(listOf("s1"), actions.endedSessions)
+
+        sessions.value = listOf(session("s2"))
+        assertTrue(viewModel.uiState.value.endingIds.isEmpty())
+        assertEquals(1, actions.endSessionCount)
+    }
+
+    // AT-07 / P10: a false result clears Ending…, and an unknown id does not crash.
+    @Test
+    fun p10FailedEndClearsEndingAndUnknownIdIsSafe() {
+        val connection = MutableStateFlow<ConnectionState>(ConnectionState.Online(deviceId = "dev-1"))
+        val sessions = MutableStateFlow(listOf(session("s1")))
+        val actions = FakeActions().apply { endSessionResult = false }
+        val viewModel = HostViewModel(connection, actions, relayConfigured = true, sessions = sessions)
+
+        viewModel.endSession("missing")
+
+        assertTrue(viewModel.uiState.value.endingIds.isEmpty())
+        assertEquals(listOf("missing"), actions.endedSessions)
+        assertEquals(HostStatus.ONLINE, viewModel.uiState.value.status)
+    }
+
     // AT-06: start/stop only call the port; state comes back through connectionState.
     @Test
     fun p10StartAndStopOnlyCallTheActions() {
@@ -225,6 +261,9 @@ class HostViewModelTest {
         assertEquals(ConnectionState.Idle, connection.value)
     }
 
+    private fun session(id: String, label: String = "desk", path: PathState = PathState.UP) =
+        DeviceSession(id, label, "lan", "adb", 0, path)
+
     private class FakeActions : HostingActions {
         var startCount = 0
         var stopCount = 0
@@ -232,6 +271,10 @@ class HostViewModelTest {
             private set
         var pairResult: String = "9999-000000"
         var pairError: Throwable? = null
+        var endSessionResult: Boolean = true
+        var endSessionCount: Int = 0
+            private set
+        val endedSessions = mutableListOf<String>()
 
         override fun start() {
             startCount++
@@ -245,6 +288,12 @@ class HostViewModelTest {
             pairCount++
             pairError?.let { throw it }
             return pairResult
+        }
+
+        override fun endSession(id: String): Boolean {
+            endSessionCount++
+            endedSessions += id
+            return endSessionResult
         }
     }
 }

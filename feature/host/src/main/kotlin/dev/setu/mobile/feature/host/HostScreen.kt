@@ -22,7 +22,7 @@ import dev.setu.mobile.feature.host.R
 @Composable
 fun HostScreen(viewModel: HostViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HostContent(state, viewModel::start, viewModel::stop, viewModel::newCode)
+    HostContent(state, viewModel::start, viewModel::stop, viewModel::newCode, viewModel::endSession)
 }
 
 @Composable
@@ -31,6 +31,7 @@ fun HostContent(
     onStart: () -> Unit,
     onStop: () -> Unit,
     onNewCode: () -> Unit,
+    onEndSession: (String) -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -56,6 +57,9 @@ fun HostContent(
             state.warning?.let { Text(stringResource(R.string.host_warning, it)) }
         }
         state.message?.let { Text(messageText(it)) }
+        if (state.status == HostStatus.ONLINE) {
+            SessionsList(state.sessions, state.endingIds, onEndSession)
+        }
         if (state.status == HostStatus.IDLE) {
             Button(onClick = onStart, enabled = state.canStart) { Text(stringResource(R.string.host_start)) }
         }
