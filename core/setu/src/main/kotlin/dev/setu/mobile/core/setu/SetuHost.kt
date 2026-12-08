@@ -23,5 +23,8 @@ interface SetuHost {
     /** Asks the agent for a fresh code; the returned string is not displayed. */
     suspend fun pair(timeoutMs: Long = 30_000): String
 
+    /** Ends one connected desktop; false when the id is unknown or nothing is attached. */
+    fun endSession(id: String): Boolean
+
     fun refreshPolicy(): PolicyStatus
 }

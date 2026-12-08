@@ -4,11 +4,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
+import dev.genadb.sdk.DeviceSession
+import dev.genadb.sdk.PathState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -49,7 +54,7 @@ class HostContentTest {
         var stops = 0
         render(state(HostStatus.ONLINE, deviceId = "dev-1"), onStop = { stops++ })
 
-        compose.onNodeWithText("Stop hosting").performScrollTo().performClick()
+        compose.onNodeWithText("Stop hosting").performClick()
 
         assertEquals(1, stops)
     }
@@ -104,24 +109,150 @@ class HostContentTest {
         compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
     }
 
+    // AT-07 / P10: unverified label, transport, path and End.
+    @Test
+    fun p10SessionsShowUnverifiedLabelTransportPathAndEnd() {
+        var ended: String? = null
+        val session = DeviceSession("s1", "alice", "lan", "adb", 0, PathState.UP)
+        render(
+            state(HostStatus.ONLINE, deviceId = "dev-1", sessionRows = SessionRows(listOf(session))),
+            onEndSession = { ended = it },
+        )
+
+        compose.onNodeWithText("Connected as (unverified): alice").assertExists()
+        compose.onNodeWithText("Transport: lan").assertExists()
+        compose.onNodeWithText("Path: up").assertExists()
+        compose.onNodeWithText("End session").performScrollTo().performClick()
+
+        assertEquals("s1", ended)
+    }
+
+    // AT-07 / P22: a blank label falls back, never a verified identity.
+    @Test
+    fun p22BlankLabelFallsBack() {
+        render(
+            state(
+                HostStatus.ONLINE,
+                sessionRows = SessionRows(
+                    listOf(DeviceSession("s1", "", "lan", "adb", 0, PathState.UP)),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText("Connected as (unverified): Unnamed computer").assertExists()
+    }
+
+    // AT-07 / P22: a blank transport is unknown, not "Unnamed computer".
+    @Test
+    fun p22BlankTransportIsUnknownNotTheNameFallback() {
+        render(
+            state(
+                HostStatus.ONLINE,
+                sessionRows = SessionRows(
+                    listOf(DeviceSession("s1", "alice", "", "adb", 0, PathState.UP)),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText("Transport: unknown").assertExists()
+        compose.onAllNodesWithText("Transport: Unnamed computer").assertCountEquals(0)
+    }
+
+    // AT-07 / P10: many sessions scroll while the status and code stay visible.
+    @Test
+    fun p10ManySessionsScrollWithTheStatusAndCodeVisible() {
+        val sessions = (0 until 25).map { index ->
+            DeviceSession("s$index", "desk-$index", "lan", "adb", 0, PathState.UP)
+        }
+        render(
+            state(
+                HostStatus.ONLINE,
+                deviceId = "dev-1",
+                pairingCode = "1234-567890",
+                sessionRows = SessionRows(sessions),
+            ),
+        )
+
+        compose.onNodeWithTag("sessionsList").performScrollToNode(
+            hasText("Connected as (unverified): desk-24"),
+        )
+        compose.onNodeWithText("Connected as (unverified): desk-24").assertExists()
+        compose.onNodeWithText("1234-567890").assertExists()
+    }
+
+    // AT-07 / P14: DOWN and LOST are distinct row states.
+    @Test
+    fun p14PathDownAndLostAreShown() {
+        render(
+            state(
+                HostStatus.ONLINE,
+                sessionRows = SessionRows(
+                    listOf(
+                        DeviceSession("s1", "alice", "lan", "adb", 0, PathState.DOWN),
+                        DeviceSession("s2", "bob", "relay", "adb", 0, PathState.LOST),
+                    ),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText("Path: reconnecting").assertExists()
+        compose.onNodeWithText("Path: lost").assertExists()
+    }
+
+    // AT-07 / P10: Ending… is disabled until the snapshot drops the row.
+    @Test
+    fun p10EndingDisablesTheButton() {
+        val session = DeviceSession("s1", "alice", "lan", "adb", 0, PathState.UP)
+        render(
+            state(
+                HostStatus.ONLINE,
+                sessionRows = SessionRows(listOf(session), setOf("s1")),
+            ),
+        )
+
+        compose.onNodeWithText("Ending…").assertIsNotEnabled()
+    }
+
+    // AT-07: the list is only on the ONLINE host screen.
+    @Test
+    fun p10IdleHidesSessions() {
+        render(
+            state(
+                HostStatus.IDLE,
+                sessionRows = SessionRows(
+                    listOf(DeviceSession("s1", "alice", "lan", "adb", 0, PathState.UP)),
+                ),
+            ),
+        )
+
+        compose.onAllNodesWithText("Connected desktops").assertCountEquals(0)
+    }
+
     private fun render(
         state: HostUiState,
         onStart: () -> Unit = {},
         onStop: () -> Unit = {},
         onNewCode: () -> Unit = {},
+        onEndSession: (String) -> Unit = {},
     ) {
         compose.setContent {
             MaterialTheme {
-                HostContent(state, onStart, onStop, onNewCode)
+                HostContent(state, onStart, onStop, onNewCode, onEndSession)
             }
         }
     }
+
+    private data class SessionRows(
+        val sessions: List<DeviceSession> = emptyList(),
+        val endingIds: Set<String> = emptySet(),
+    )
 
     private fun state(
         status: HostStatus,
         deviceId: String? = null,
         pairingCode: String? = null,
         message: HostMessage? = null,
+        sessionRows: SessionRows = SessionRows(),
     ): HostUiState = HostUiState(
         status = status,
         deviceId = deviceId,
@@ -130,5 +261,7 @@ class HostContentTest {
         canStart = status == HostStatus.IDLE && message !is HostMessage.NoRelay,
         canStop = status != HostStatus.IDLE,
         message = message,
+        sessions = sessionRows.sessions,
+        endingIds = sessionRows.endingIds,
     )
 }

@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,7 +20,7 @@ import dev.setu.mobile.feature.host.R
 @Composable
 fun HostScreen(viewModel: HostViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HostContent(state, viewModel::start, viewModel::stop, viewModel::newCode)
+    HostContent(state, viewModel::start, viewModel::stop, viewModel::newCode, viewModel::endSession)
 }
 
 @Composable
@@ -31,11 +29,11 @@ fun HostContent(
     onStart: () -> Unit,
     onStop: () -> Unit,
     onNewCode: () -> Unit,
+    onEndSession: (String) -> Unit = {},
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -64,6 +62,14 @@ fun HostContent(
         }
         if (state.canStop) {
             Button(onClick = onStop) { Text(stringResource(R.string.host_stop)) }
+        }
+        if (state.status == HostStatus.ONLINE) {
+            SessionsList(
+                state.sessions,
+                state.endingIds,
+                onEndSession,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

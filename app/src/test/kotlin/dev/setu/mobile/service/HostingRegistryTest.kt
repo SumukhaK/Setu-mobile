@@ -4,11 +4,15 @@ import android.app.Application
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import dev.genadb.sdk.ConnectionState
+import dev.genadb.sdk.DeviceSession
+import dev.genadb.sdk.PathState
 import dev.setu.mobile.core.setu.SetuHost
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,6 +93,25 @@ class HostingRegistryTest {
             assertNotNull(error)
             assertEquals("not hosting", error?.message)
         }
+    }
+
+    // AT-07 / P10: sessions and endSession delegate; detached gives empty/false.
+    @Test
+    fun p10SessionsAndEndDelegateToTheAttachedHost() {
+        HostingRegistry.attach(fake)
+        val session = DeviceSession("s1", "alice", "lan", "adb", 0, PathState.UP)
+        fake.sessions.value = listOf(session)
+
+        assertEquals(listOf(session), HostingRegistry.sessions.value)
+        assertTrue(HostingRegistry.endSession("s1"))
+        assertEquals(listOf("s1"), fake.endedSessions)
+
+        fake.endSessionResult = false
+        assertFalse(HostingRegistry.endSession("missing"))
+
+        HostingRegistry.detach(fake)
+        assertTrue(HostingRegistry.sessions.value.isEmpty())
+        assertFalse(HostingRegistry.endSession("s1"))
     }
 
     // AD-15 / P17: the service attaches after createHost and detaches in onDestroy.
