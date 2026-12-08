@@ -4,6 +4,7 @@ import dev.genadb.sdk.ConnectionState
 import dev.setu.mobile.core.setu.SetuHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +22,7 @@ object HostingRegistry {
     private val attached = MutableStateFlow<SetuHost?>(null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     val connectionState: StateFlow<ConnectionState> = attached
         .flatMapLatest { it?.connectionState ?: flowOf(ConnectionState.Idle) }
         .stateIn(scope, SharingStarted.Eagerly, ConnectionState.Idle)

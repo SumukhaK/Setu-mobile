@@ -38,21 +38,20 @@ sealed interface HostMessage {
 
 /** UI state only: all decisions come from the SDK state and the relay flag. */
 class HostViewModel(
-    connectionState: StateFlow<ConnectionState>,
+    private val connectionState: StateFlow<ConnectionState>,
     private val actions: HostingActions,
     private val relayConfigured: Boolean,
 ) : ViewModel() {
-    private val pairFailure = MutableStateFlow<HostMessage?>(null)
-    private var consumeFailure = false
+    private data class PairFailure(val connection: ConnectionState, val id: Long)
+
+    private val pairFailure = MutableStateFlow<PairFailure?>(null)
+    private var failureId = 0L
 
     val uiState: StateFlow<HostUiState> = combine(connectionState, pairFailure) { state, failure ->
         val message = when {
             state is ConnectionState.Idle && !relayConfigured -> HostMessage.NoRelay
             state is ConnectionState.Reconnecting && state.retryInMs >= 0 -> retryMessage(state)
-            consumeFailure -> {
-                consumeFailure = false
-                failure
-            }
+            failure != null && failure.connection == state -> HostMessage.PairFailed
             else -> null
         }
         uiStateOf(state, message)
@@ -73,9 +72,8 @@ class HostViewModel(
                 actions.pair()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (expected: Throwable) {
-                consumeFailure = true
-                pairFailure.value = HostMessage.PairFailed
+            } catch (expected: Exception) {
+                pairFailure.value = PairFailure(connectionState.value, ++failureId)
             }
         }
     }

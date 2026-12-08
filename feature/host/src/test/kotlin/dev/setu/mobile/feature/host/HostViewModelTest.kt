@@ -119,6 +119,46 @@ class HostViewModelTest {
         }
     }
 
+    // AT-06: a second consecutive failure keeps PairFailed visible instead of being silently dropped.
+    @Test
+    fun p03PairFailureRepeatsForConsecutiveFailures() = runTest {
+        val connection = MutableStateFlow<ConnectionState>(
+            ConnectionState.Online(deviceId = "dev-1", pairingCode = "111111"),
+        )
+        val actions = FakeActions().apply { pairError = IllegalStateException("boom") }
+        val viewModel = HostViewModel(connection, actions, relayConfigured = true)
+
+        viewModel.uiState.test {
+            assertNull(awaitItem().message)
+            viewModel.newCode()
+            assertEquals(HostMessage.PairFailed, awaitItem().message)
+            viewModel.newCode()
+            assertEquals(HostMessage.PairFailed, viewModel.uiState.value.message)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // AT-06 / P03: a failure is invalidated by the next connection state, even after a successful pair.
+    @Test
+    fun p03PairFailureClearsAfterASuccessfulPairOnTheNextState() = runTest {
+        val connection = MutableStateFlow<ConnectionState>(
+            ConnectionState.Online(deviceId = "dev-1", pairingCode = "111111"),
+        )
+        val actions = FakeActions().apply { pairError = IllegalStateException("boom") }
+        val viewModel = HostViewModel(connection, actions, relayConfigured = true)
+
+        viewModel.uiState.test {
+            assertNull(awaitItem().message)
+            viewModel.newCode()
+            assertEquals(HostMessage.PairFailed, awaitItem().message)
+            actions.pairError = null
+            viewModel.newCode()
+            connection.value = ConnectionState.Online(deviceId = "dev-1", pairingCode = "222222")
+            assertNull(awaitItem().message)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     // AT-06 / P10: only an Idle, relay-configured phone can start; any non-Idle state can stop.
     @Test
     fun p10StartAndStopEligibility() {
