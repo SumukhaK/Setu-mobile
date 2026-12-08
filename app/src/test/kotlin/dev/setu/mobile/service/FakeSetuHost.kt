@@ -38,7 +38,6 @@ class FakeSetuHost : SetuHost {
     var endSessionResult: Boolean = true
     val endedSessions = mutableListOf<String>()
 
-
     override suspend fun pair(timeoutMs: Long): String {
         pairCount++
         pairError?.let { throw it }

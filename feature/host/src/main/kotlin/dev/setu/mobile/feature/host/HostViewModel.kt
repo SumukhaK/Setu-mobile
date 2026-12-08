@@ -83,6 +83,14 @@ class HostViewModel(
         ),
     )
 
+    init {
+        viewModelScope.launch {
+            sessions.collect { current ->
+                ending.value = ending.value intersect current.map { it.id }.toSet()
+            }
+        }
+    }
+
     fun start() = actions.start()
 
     fun stop() = actions.stop()

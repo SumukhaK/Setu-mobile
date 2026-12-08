@@ -231,6 +231,27 @@ class HostViewModelTest {
     }
 
     // AT-07 / P10: a false result clears Ending…, and an unknown id does not crash.
+    // AT-07 / P10: an id that leaves the snapshot is pruned, so a re-added id is End-able again.
+    @Test
+    fun p10EndingIsPrunedWhenTheSessionLeaves() {
+        val connection = MutableStateFlow<ConnectionState>(ConnectionState.Online(deviceId = "dev-1"))
+        val sessions = MutableStateFlow(listOf(session("s1")))
+        val actions = FakeActions()
+        val viewModel = HostViewModel(connection, actions, relayConfigured = true, sessions = sessions)
+
+        viewModel.endSession("s1")
+        assertEquals(setOf("s1"), viewModel.uiState.value.endingIds)
+
+        sessions.value = emptyList()
+        assertTrue(viewModel.uiState.value.endingIds.isEmpty())
+
+        sessions.value = listOf(session("s1"))
+        assertTrue(viewModel.uiState.value.endingIds.isEmpty())
+
+        viewModel.endSession("s1")
+        assertEquals(2, actions.endSessionCount)
+    }
+
     @Test
     fun p10FailedEndClearsEndingAndUnknownIdIsSafe() {
         val connection = MutableStateFlow<ConnectionState>(ConnectionState.Online(deviceId = "dev-1"))

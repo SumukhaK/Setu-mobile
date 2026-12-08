@@ -1,4 +1,4 @@
-﻿package dev.setu.mobile.feature.host
+package dev.setu.mobile.feature.host
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
@@ -265,4 +265,3 @@ class HostContentTest {
         endingIds = sessionRows.endingIds,
     )
 }
-
