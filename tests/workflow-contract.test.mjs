@@ -12,7 +12,7 @@ test("the Gradle wrapper is executable in Git's index", () => {
     cwd: repositoryRoot,
     encoding: "utf8",
   });
-  assert.match(entry.trimEnd(), /^100755 [0-9a-f]{40} 0\tgradlew$/);
+  assert.match(entry.trimEnd(), /^100755 (?:[0-9a-f]{40}|[0-9a-f]{64}) 0\tgradlew$/);
 });
 
 test("PR CI is read-only, secret-free, and runs only on PR open/synchronize events", async () => {
