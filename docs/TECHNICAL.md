@@ -10,7 +10,7 @@ SDK baseline: Setu-SDK v1.1.0 (`SumukhaK/Setu` tag `v1.1.0`, commit `921aded`)
 
 ## Pipeline
 
-- Architect/reviewer: Claude. Builders: one issue per PR, branch from latest `main`.
+- Architect/reviewer: Claude. Builders: one issue per PR, branch from latest `develop` and open the PR into `develop`. `main` moves only by a release PR from `develop`; see README "Branches and merging".
 - Builder prompt: generated from the selected issue plus `docs/prompts/task.md`. Desktop runs in parallel with its own prompt. Review fixes: `docs/REVIEW_FIX_PROMPT.md`.
 - Acceptance tests: Setu-Desktop `docs/JOURNEYS.md` P01–P22 (canonical for both apps). Screens: `docs/SCREENS.md` here.
 - SDK contract: https://github.com/SumukhaK/Setu/blob/v1.1.0/API_SPEC.md (§4 Android SDK, §4.4 notifications, §1.5 events).
@@ -20,7 +20,7 @@ SDK baseline: Setu-SDK v1.1.0 (`SumukhaK/Setu` tag `v1.1.0`, commit `921aded`)
 - Kotlin 2.1.21, AGP 8.9.3, Gradle 8.14.3, JVM 17, compileSdk/targetSdk 35, minSdk 29, Compose BOM 2025.05.01, detekt 1.23.8 (generated `config/detekt/detekt.yml`).
 - Layers: `ui` (Compose + ViewModel, `StateFlow` UDF) → `domain/usecase` → `data/repository` (`SetuHost`) → SDK. Only create a layer when a ticket needs it.
 - Gates: `./gradlew testDebugUnitTest detekt lint` and `./gradlew :app:assembleDebug`. Lint `warningsAsErrors` + `abortOnError`.
-- Tests: JUnit 4, Robolectric 4.15.1 (`@Config(sdk = [35])`), Turbine, coroutines-test. PR CI runs the Android checks; the builder also pastes gate output.
+- Tests: JUnit 4, Robolectric 4.15.1 (`@Config(sdk = [35])`), Turbine, coroutines-test. PR CI runs the Android checks (`Android CI`), and the `protect-develop` and `protect-main` rulesets require it to be green before merge. The builder also pastes gate output.
 - The Android SDK can't be downloaded in Claude's cloud session, so the reviewer relies on the builder's pasted gate output and reads the code.
 
 ## Directory map
