@@ -21,6 +21,17 @@ The Android app lives in `:app` and `:core:setu` and uses the vendored Setu SDK 
 
 Work is tracked in GitHub Issues; [docs/TDD_TICKETS.md](docs/TDD_TICKETS.md) is the index. Builders start from the selected issue and [docs/prompts/task.md](docs/prompts/task.md).
 
+## Branches and merging
+
+`develop` is where work lands, and `main` holds releases. GitHub rulesets enforce the rules below, so a push that breaks them is rejected.
+
+1. Start every branch from the latest `develop` and open your PR against `develop`.
+2. `main` changes only through a release PR from `develop` into `main`.
+3. On both branches, nobody can push directly, force-push or delete the branch. Every change lands through a PR, and no approval is required.
+4. A PR can merge only when these CI checks pass: `Android CI` (from `.github/workflows/pr-ci.yml`).
+
+The checks run again on the release PR, so `main` is tested with all merged work together.
+
 <details>
 <summary>Historical walkthrough from before the SDK audit</summary>
 

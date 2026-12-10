@@ -10,7 +10,7 @@ SDK baseline: Setu-SDK v1.1.0 (`SumukhaK/Setu` tag `v1.1.0`, commit `921aded`)
 
 ## Pipeline
 
-- Architect/reviewer: Claude. Builders: one issue per PR, branch from latest `main`.
+- Architect/reviewer: Claude. Builders: one issue per PR, branch from latest `develop`, PR into `develop` (see README, Branches and merging).
 - Builder prompt: generated from the selected issue plus `docs/prompts/task.md`. Desktop runs in parallel with its own prompt. Review fixes: `docs/REVIEW_FIX_PROMPT.md`.
 - Acceptance tests: Setu-Desktop `docs/JOURNEYS.md` P01–P22 (canonical for both apps). Screens: `docs/SCREENS.md` here.
 - SDK contract: https://github.com/SumukhaK/Setu/blob/v1.1.0/API_SPEC.md (§4 Android SDK, §4.4 notifications, §1.5 events).
