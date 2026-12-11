@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="managed_transition_title">Your organization now manages this device</string>
+    <string name="managed_transition_detail">%1$s sent an enrollment token through Android device management.</string>
+    <string name="managed_transition_label">Corporate enrollment</string>
+    <string name="managed_transition_device">Organization managed</string>
+    <string name="managed_transition_how">How access works</string>
+    <string name="managed_transition_how_detail">Your organization controls which developers can connect. Start hosting again after reviewing the policy. Corporate mode uses device grants.</string>
+    <string name="managed_transition_ack">I understand</string>
+
+    <string name="managed_waiting_title">Waiting for IT policy configuration</string>
+    <string name="managed_waiting_detail">Ask %1$s to finish managing this phone before hosting can start.</string>
+    <string name="managed_waiting_label">Managed device</string>
+    <string name="managed_waiting_device">Corporate setup pending</string>
+    <string name="managed_waiting_missing">Missing: %1$s</string>
+    <string name="managed_missing_enrollment_token">Enrollment token</string>
+    <string name="managed_missing_policy">Device policy configuration</string>
+    <string name="managed_waiting_hosting">Hosting: Unavailable</string>
+    <string name="managed_waiting_notice">Solo hosting is unavailable on a device with managed configuration.</string>
+
+    <string name="managed_blocked_title">Debugging is restricted</string>
+    <string name="managed_blocked_detail">Your organization’s device policy has disabled debugging on this phone.</string>
+    <string name="managed_blocked_label">Blocked</string>
+    <string name="managed_blocked_device">Policy enforced</string>
+    <string name="managed_blocked_notice">Hosting is stopped. Contact your IT administrator to request an approved device or a policy update.</string>
+
+    <string name="managed_recheck">Recheck IT policy</string>
+</resources>

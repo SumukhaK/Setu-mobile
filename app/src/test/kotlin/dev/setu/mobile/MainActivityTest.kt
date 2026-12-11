@@ -1,18 +1,30 @@
 package dev.setu.mobile
 
+import android.content.Context
+import android.content.RestrictionsManager
+import android.os.Bundle
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ApplicationProvider
 import dev.genadb.sdk.ConnectionState
+import dev.genadb.sdk.Mode
+import dev.genadb.sdk.PolicyStatus
+import dev.setu.mobile.feature.managed.EnrollmentAckStore
 import dev.setu.mobile.service.FakeSetuHost
 import dev.setu.mobile.service.HostingRegistry
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -35,6 +47,91 @@ class MainActivityTest {
             compose.onAllNodes(hasText(forbidden, substring = true, ignoreCase = true))
                 .assertCountEquals(0)
         }
+    }
+
+    // AT-09 / P07: a blocked corporate phone gets IT recovery copy, never solo hosting.
+    @Test
+    fun p07ManagedBlockedShowsItRecoveryInsteadOfSoloHosting() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val restrictions = Bundle().apply { putString("enroll_token", "enroll-1") }
+        shadowOf(context.getSystemService(RestrictionsManager::class.java))
+            .setApplicationRestrictions(restrictions)
+        EnrollmentAckStore(context).acknowledge("enroll-1")
+        host.connectionState.value = ConnectionState.Blocked("debugging disabled")
+        host.policyStatus.value = PolicyStatus(mode = Mode.CORPORATE, managed = true)
+        HostingRegistry.attach(host)
+        compose.onNodeWithText("Host").performClick()
+
+        compose.onNodeWithText("Debugging is restricted").assertExists()
+        compose.onNodeWithText("Recheck IT policy").assertExists()
+        compose.onAllNodesWithText("Start hosting").assertCountEquals(0)
+        compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
+
+        compose.onNodeWithText("Recheck IT policy").performClick()
+        compose.waitForIdle()
+        assertTrue("refreshPolicy" in host.calls)
+        // FakeSetuHost.refreshPolicy() also resets the fake's connection state, so
+        // asserting that "Start hosting" appears afterwards would only prove the
+        // fake recovers. This test proves the button calls refreshPolicy, not real
+        // SDK recovery.
+    }
+
+    @Test
+    fun enrollmentTokenPresentWithSoloPolicyShowsNoPairingCode() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val restrictions = Bundle().apply { putString("enroll_token", "enroll-1") }
+        shadowOf(context.getSystemService(RestrictionsManager::class.java))
+            .setApplicationRestrictions(restrictions)
+        val ack = EnrollmentAckStore(context)
+        ack.acknowledge("enroll-1")
+        host.policyStatus.value = PolicyStatus()
+        HostingRegistry.attach(host)
+        compose.onNodeWithText("Host").performClick()
+
+        compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
+        compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+    }
+
+    // AT-09: a configured corporate device falls through to the host screen but still hides the code.
+    @Test
+    fun configuredCorporateDeviceFallsThroughToHostAndHidesTheCode() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val restrictions = Bundle().apply { putString("enroll_token", "enroll-1") }
+        shadowOf(context.getSystemService(RestrictionsManager::class.java))
+            .setApplicationRestrictions(restrictions)
+        EnrollmentAckStore(context).acknowledge("enroll-1")
+        host.policyStatus.value = PolicyStatus(mode = Mode.CORPORATE, managed = true)
+        host.connectionState.value =
+            ConnectionState.Online(deviceId = "dev-1", pairingCode = "1234-567890")
+        HostingRegistry.attach(host)
+        compose.onNodeWithText("Host").performClick()
+
+        compose.onNodeWithText("Hosting").assertExists()
+        compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
+    }
+
+    // AT-09: a changed EMM restriction is honored on resume without recreating the activity.
+    @Test
+    fun enrollmentTokenAddedOnResumeUpdatesManagedGate() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        shadowOf(context.getSystemService(RestrictionsManager::class.java))
+            .setApplicationRestrictions(Bundle())
+        host.policyStatus.value = PolicyStatus()
+        host.connectionState.value =
+            ConnectionState.Online(deviceId = "dev-1", pairingCode = "1234-567890")
+        HostingRegistry.attach(host)
+        compose.onNodeWithText("Host").performClick()
+        compose.onNodeWithText("Setu code", substring = true).assertExists()
+
+        val restrictions = Bundle().apply { putString("enroll_token", "enroll-2") }
+        shadowOf(context.getSystemService(RestrictionsManager::class.java))
+            .setApplicationRestrictions(restrictions)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Your organization now manages this device").assertExists()
+        compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
     }
 
     // P10: the fix opens the guidance for this phone's setup path (A08).
