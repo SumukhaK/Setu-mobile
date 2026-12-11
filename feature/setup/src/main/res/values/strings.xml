@@ -7,7 +7,10 @@
     <string name="setup_step_developer_options">Developer options</string>
     <string name="setup_step_developer_options_body">Turn on Developer options under Settings, About phone: tap Build number seven times.</string>
     <string name="setup_step_wireless_debugging">Wireless debugging</string>
-    <string name="setup_step_wireless_debugging_body">Open Wireless debugging and choose Pair device with pairing code. Android shows a six-digit code and a port: read them to the developer, who enters them on the desktop. Setu never asks for that code.</string>
+    <string name="setup_pairing_open">1. Open Wireless debugging and choose Pair device with pairing code.</string>
+    <string name="setup_pairing_read">2. Android shows a six-digit system code and a port. Read them to the developer, who types them in Setu Desktop.</string>
+    <string name="setup_pairing_keep_open">3. Keep the Android dialog open until the desktop says the debugger is paired.</string>
+    <string name="setup_pairing_privacy">This is not the Setu code. Setu never asks for or stores the system code.</string>
     <string name="setup_step_usb">USB connection</string>
     <string name="setup_step_notifications">Notifications</string>
     <string name="setup_step_notifications_body">Hosting still works without them, but you won\'t see its status.</string>

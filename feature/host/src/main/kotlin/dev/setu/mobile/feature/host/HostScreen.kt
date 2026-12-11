@@ -18,9 +18,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.setu.mobile.feature.host.R
 
 @Composable
-fun HostScreen(viewModel: HostViewModel) {
+fun HostScreen(viewModel: HostViewModel, onFixDebugger: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HostContent(state, viewModel::start, viewModel::stop, viewModel::newCode, viewModel::endSession)
+    Column {
+        AdbdRecovery(state.adbdUnreachable, state.adbdEndpoint, onFixDebugger)
+        HostContent(state, viewModel::start, viewModel::stop, viewModel::newCode, viewModel::endSession)
+    }
 }
 
 @Composable
@@ -51,7 +54,7 @@ fun HostContent(
                     fontSize = 32.sp,
                 )
             }
-            state.warning?.let { Text(stringResource(R.string.host_warning, it)) }
+            state.warning?.takeUnless { state.adbdUnreachable }?.let { Text(stringResource(R.string.host_warning, it)) }
         }
         state.message?.let { Text(messageText(it)) }
         if (state.status == HostStatus.IDLE) {

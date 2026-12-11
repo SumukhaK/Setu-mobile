@@ -96,6 +96,26 @@ class SetuManagerHostTest {
         host.stop()
     }
 
+    // AT-08: adbd_unreachable from the agent reads as unreachable until it reports an endpoint.
+    @Test
+    fun adbdUnreachableFollowsTheAgentEvents() = runBlocking {
+        val launcher = FakeAgentLauncher()
+        val host = host(launcher)
+
+        host.start(SetuConfig(relayUrl = "wss://relay.test/"))
+        val agent = launcher.awaitLaunch()
+        agent.emit("""{"event":"online","device_id":"dev-1"}""")
+        agent.emit("""{"event":"adbd_unreachable","reason":"refused"}""")
+        val online = host.connectionState.filterIsInstance<ConnectionState.Online>()
+        withTimeout(5_000) { online.first { it.adbdUnreachable } }
+
+        agent.emit("""{"event":"adbd_endpoint","addr":"127.0.0.1:5555"}""")
+        val recovered = withTimeout(5_000) { online.first { it.adbdEndpoint != null } }
+
+        assertFalse(recovered.adbdUnreachable)
+        host.stop()
+    }
+
     // AT-02: session_open adds a live session; stop clears the list.
     @Test
     fun sessionsTrackSessionOpenAndClearOnStop() = runBlocking {
