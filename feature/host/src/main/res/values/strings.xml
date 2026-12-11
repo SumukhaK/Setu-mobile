@@ -11,6 +11,10 @@
     <string name="host_code_label">Setu code: read it to the developer</string>
     <string name="host_warning">Hosting warning: %1$s</string>
 
+    <string name="host_adbd_unreachable">Setu is hosting, but ADB can\'t attach: Android\'s debugger is unreachable. Wireless debugging may be off.</string>
+    <string name="host_adbd_fix">Fix Android debugger</string>
+    <string name="host_adbd_endpoint">Android debugger: %1$s</string>
+
     <string name="host_no_relay">No relay is configured in this build.</string>
     <string name="host_pair_failed">Couldn\'t get a new code. Try again.</string>
     <string name="host_retry_in">Retrying in %1$d s</string>

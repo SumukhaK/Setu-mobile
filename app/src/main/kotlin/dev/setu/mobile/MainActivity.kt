@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
                                         sessions = HostingRegistry.sessions,
                                     )
                                 }
-                                HostScreen(hostViewModel)
+                                HostScreen(hostViewModel, onFixDebugger = { tab = PREPARE_TAB })
                             }
                         }
                     }

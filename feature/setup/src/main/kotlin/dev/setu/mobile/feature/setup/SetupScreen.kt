@@ -113,7 +113,7 @@ private fun StepFor(
         Step.WIRELESS_DEBUGGING -> StepRow(
             title = stringResource(R.string.setup_step_wireless_debugging),
             state = stepState,
-            body = stringResource(R.string.setup_step_wireless_debugging_body),
+            details = { SystemPairingGuide() },
             action = StepAction(
                 label = stringResource(R.string.setup_action_open_developer_options),
                 onClick = actions.openWirelessDebugging,
