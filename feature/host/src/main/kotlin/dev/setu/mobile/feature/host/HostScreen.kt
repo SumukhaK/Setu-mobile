@@ -54,7 +54,7 @@ fun HostContent(
                     fontSize = 32.sp,
                 )
             }
-            state.warning?.let { Text(stringResource(R.string.host_warning, it)) }
+            state.warning?.takeUnless { state.adbdUnreachable }?.let { Text(stringResource(R.string.host_warning, it)) }
         }
         state.message?.let { Text(messageText(it)) }
         if (state.status == HostStatus.IDLE) {

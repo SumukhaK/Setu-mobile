@@ -32,6 +32,14 @@ class AdbdRecoveryTest {
         compose.onNodeWithText("Fix Android debugger").assertExists()
     }
 
+    // On a phone the raw text repeats the guidance and pushes the desktops list off screen.
+    @Test
+    fun p10GuidanceReplacesTheRawSdkWarning() {
+        render(online(warning = UNREACHABLE))
+
+        compose.onAllNodesWithText("Hosting warning", substring = true).assertCountEquals(0)
+    }
+
     // P10: the warning wins over an endpoint the agent found earlier (same rule as readiness()).
     @Test
     fun p10WarningWinsOverAStaleEndpoint() {
