@@ -10,10 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-/** Shows whether the agent reaches adbd. The warning wins over an endpoint, as in readiness(). */
+/** Shows whether the agent reaches adbd. Unreachable wins over an endpoint, as in readiness(). */
 @Composable
-fun AdbdRecovery(warning: String?, adbdEndpoint: String?, onFixDebugger: () -> Unit) {
-    val unreachable = warning?.contains("adbd_unreachable") == true
+fun AdbdRecovery(unreachable: Boolean, adbdEndpoint: String?, onFixDebugger: () -> Unit) {
     if (!unreachable && adbdEndpoint == null) return
     Column(
         modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),

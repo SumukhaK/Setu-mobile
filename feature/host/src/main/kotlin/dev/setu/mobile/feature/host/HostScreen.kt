@@ -21,7 +21,7 @@ import dev.setu.mobile.feature.host.R
 fun HostScreen(viewModel: HostViewModel, onFixDebugger: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     Column {
-        AdbdRecovery(state.warning, state.adbdEndpoint, onFixDebugger)
+        AdbdRecovery(state.adbdUnreachable, state.adbdEndpoint, onFixDebugger)
         HostContent(state, viewModel::start, viewModel::stop, viewModel::newCode, viewModel::endSession)
     }
 }

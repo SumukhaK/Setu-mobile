@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.genadb.sdk.ConnectionState
 import dev.genadb.sdk.DeviceSession
+import dev.setu.mobile.core.setu.adbdUnreachable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,6 +33,7 @@ data class HostUiState(
     val sessions: List<DeviceSession> = emptyList(),
     val endingIds: Set<String> = emptySet(),
     val adbdEndpoint: String? = null,
+    val adbdUnreachable: Boolean = false,
 )
 
 enum class HostStatus { IDLE, STARTING, ONLINE, RECONNECTING, BLOCKED, POLICY_MISSING }
@@ -152,6 +154,7 @@ class HostViewModel(
             sessions = sessions,
             endingIds = endingIds,
             adbdEndpoint = (state as? ConnectionState.Online)?.adbdEndpoint,
+            adbdUnreachable = (state as? ConnectionState.Online)?.adbdUnreachable == true,
         )
     }
 }
