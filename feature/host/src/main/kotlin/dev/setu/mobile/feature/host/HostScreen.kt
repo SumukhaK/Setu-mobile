@@ -18,7 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.setu.mobile.feature.host.R
 
 @Composable
-fun HostScreen(viewModel: HostViewModel, onFixDebugger: () -> Unit = {}) {
+fun HostScreen(viewModel: HostViewModel, onFixDebugger: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     Column {
         AdbdRecovery(state.adbdUnreachable, state.adbdEndpoint, onFixDebugger)
