@@ -50,6 +50,7 @@ class HostViewModel(
     private val actions: HostingActions,
     private val relayConfigured: Boolean,
     private val sessions: StateFlow<List<DeviceSession>> = MutableStateFlow(emptyList()),
+    private val showPairingCode: Boolean = true,
 ) : ViewModel() {
     private data class ConnectionEmission(val state: ConnectionState, val token: Any = Any())
 
@@ -146,7 +147,7 @@ class HostViewModel(
         return HostUiState(
             status = status,
             deviceId = (state as? ConnectionState.Online)?.deviceId,
-            pairingCode = (state as? ConnectionState.Online)?.pairingCode,
+            pairingCode = (state as? ConnectionState.Online)?.pairingCode.takeIf { showPairingCode },
             warning = (state as? ConnectionState.Online)?.warning,
             canStart = status == HostStatus.IDLE && relayConfigured,
             canStop = status != HostStatus.IDLE,

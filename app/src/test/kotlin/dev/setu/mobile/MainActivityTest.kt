@@ -3,12 +3,16 @@ package dev.setu.mobile
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.genadb.sdk.ConnectionState
+import dev.genadb.sdk.Mode
+import dev.genadb.sdk.PolicyStatus
 import dev.setu.mobile.service.FakeSetuHost
 import dev.setu.mobile.service.HostingRegistry
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +39,23 @@ class MainActivityTest {
             compose.onAllNodes(hasText(forbidden, substring = true, ignoreCase = true))
                 .assertCountEquals(0)
         }
+    }
+
+    // AT-09 / P07: a blocked corporate phone gets IT recovery copy, never solo hosting.
+    @Test
+    fun p07ManagedBlockedShowsItRecoveryInsteadOfSoloHosting() {
+        host.connectionState.value = ConnectionState.Blocked("debugging disabled")
+        host.policyStatus.value = PolicyStatus(mode = Mode.CORPORATE, managed = true)
+        HostingRegistry.attach(host)
+        compose.onNodeWithText("Host").performClick()
+
+        compose.onNodeWithText("Debugging is restricted").assertExists()
+        compose.onNodeWithText("Recheck IT policy").assertExists()
+        compose.onAllNodesWithText("Start hosting").assertCountEquals(0)
+        compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
+
+        compose.onNodeWithText("Recheck IT policy").performClick()
+        assertTrue("refreshPolicy" in host.calls)
     }
 
     // P10: the fix opens the guidance for this phone's setup path (A08).
