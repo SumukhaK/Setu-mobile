@@ -108,6 +108,32 @@ class ManagedScreensTest {
         assertNull(managedUiState(corporate(missing = null), ConnectionState.Idle, "enroll-1", ack))
     }
 
+    // The pairing code is hidden whenever this returns true.
+    @Test
+    fun isManagedDeviceSuppressesPairingCodeForCorporateManaged() {
+        assertTrue(isManagedDevice(corporate(missing = null), ConnectionState.Idle, "enroll-1"))
+    }
+
+    @Test
+    fun isManagedDeviceSuppressesPairingCodeForSoloWithEnrollmentToken() {
+        assertTrue(isManagedDevice(PolicyStatus(), ConnectionState.Idle, "enroll-1"))
+    }
+
+    @Test
+    fun isManagedDeviceSuppressesPairingCodeWhenCorporateFallsThroughToHost() {
+        val ack = store()
+        ack.acknowledge("enroll-1")
+        val policy = corporate(missing = null)
+
+        assertNull(managedUiState(policy, ConnectionState.Idle, "enroll-1", ack))
+        assertTrue(isManagedDevice(policy, ConnectionState.Idle, "enroll-1"))
+    }
+
+    @Test
+    fun isManagedDeviceIncludesTheReportedMissingField() {
+        assertTrue(isManagedDevice(PolicyStatus(), ConnectionState.PolicyMissing("policy_json"), null))
+    }
+
     @Test
     fun p07TransitionRendersNoSoloHostOrPairingCode() {
         render(ManagedUiState.Transition("Northstar QA"))

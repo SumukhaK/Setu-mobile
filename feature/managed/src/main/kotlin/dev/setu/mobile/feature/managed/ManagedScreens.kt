@@ -50,6 +50,18 @@ data class ManagedActions(
  * acknowledged, fully configured corporate device (the normal host screen
  * applies there, with the pairing code suppressed by the caller).
  */
+fun isManagedDevice(
+    policyStatus: PolicyStatus,
+    connectionState: ConnectionState,
+    enrollmentToken: String?,
+): Boolean {
+    val reported = (connectionState as? ConnectionState.PolicyMissing)?.missing ?: policyStatus.missing
+    return reported != null ||
+        policyStatus.mode == Mode.CORPORATE ||
+        policyStatus.managed ||
+        !enrollmentToken.isNullOrBlank()
+}
+
 fun managedUiState(
     policyStatus: PolicyStatus,
     connectionState: ConnectionState,
@@ -59,10 +71,7 @@ fun managedUiState(
 ): ManagedUiState? {
     val blocked = connectionState as? ConnectionState.Blocked
     val reported = (connectionState as? ConnectionState.PolicyMissing)?.missing ?: policyStatus.missing
-    val managed = reported != null ||
-        policyStatus.mode == Mode.CORPORATE ||
-        policyStatus.managed ||
-        !enrollmentToken.isNullOrBlank()
+    val managed = isManagedDevice(policyStatus, connectionState, enrollmentToken)
     val missing = reported ?: EnrollmentAckStore.ENROLLMENT_TOKEN_RESTRICTION
         .takeIf { managed && enrollmentToken.isNullOrBlank() }
     return when {
