@@ -25,7 +25,7 @@ class AdbdRecoveryTest {
     // P10: the host stays online and explains why ADB cannot attach.
     @Test
     fun p10AdbdUnreachableExplainsTheProblemAndOffersTheFix() {
-        render(online(warning = "adbd_unreachable"))
+        render(online(warning = UNREACHABLE))
 
         compose.onNodeWithText("Hosting").assertExists()
         compose.onNodeWithText("ADB can't attach", substring = true).assertExists()
@@ -35,7 +35,7 @@ class AdbdRecoveryTest {
     // P10: the warning wins over an endpoint the agent found earlier (same rule as readiness()).
     @Test
     fun p10WarningWinsOverAStaleEndpoint() {
-        render(online(warning = "adbd_unreachable: refused", adbdEndpoint = "127.0.0.1:5555"))
+        render(online(warning = UNREACHABLE, adbdEndpoint = "127.0.0.1:5555"))
 
         compose.onNodeWithText("Fix Android debugger").assertExists()
         compose.onAllNodesWithText("Android debugger: 127.0.0.1:5555").assertCountEquals(0)
@@ -44,7 +44,7 @@ class AdbdRecoveryTest {
     // P10: recovery needs no action in the app once the SDK reports an endpoint.
     @Test
     fun p10GuidanceClearsWhenTheAgentReachesAdbd() {
-        render(online(warning = "adbd_unreachable"))
+        render(online(warning = UNREACHABLE))
 
         connection.value = online(adbdEndpoint = "192.168.1.20:37123")
 
@@ -63,7 +63,7 @@ class AdbdRecoveryTest {
     // P05 phone half: recovery never asks for the system code.
     @Test
     fun p05RecoveryHasNoTextField() {
-        render(online(warning = "adbd_unreachable"))
+        render(online(warning = UNREACHABLE))
 
         compose.onNodeWithText("Fix Android debugger").assertExists()
         compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
@@ -76,6 +76,12 @@ class AdbdRecoveryTest {
         connection.value = state
         val viewModel = HostViewModel(connection, NoActions, relayConfigured = true)
         compose.setContent { MaterialTheme { HostScreen(viewModel) } }
+    }
+
+    private companion object {
+        // Seen on a POCO F1 (Android 10) with SDK 1.1.0.
+        const val UNREACHABLE =
+            "Wireless debugging unreachable: no _adb-tls-connect._tcp service found (is Wireless debugging on?)"
     }
 
     private object NoActions : HostingActions {

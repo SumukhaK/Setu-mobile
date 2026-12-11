@@ -41,7 +41,7 @@ class MainActivityTest {
     @Test
     fun p10FixAndroidDebuggerOpensThePrepareTab() {
         host.connectionState.value =
-            ConnectionState.Online(deviceId = "dev-1", warning = "adbd_unreachable")
+            ConnectionState.Online(deviceId = "dev-1", warning = "Wireless debugging unreachable: refused")
         HostingRegistry.attach(host)
         compose.onNodeWithText("Host").performClick()
 

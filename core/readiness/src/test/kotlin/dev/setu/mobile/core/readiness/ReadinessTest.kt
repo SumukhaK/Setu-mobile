@@ -37,7 +37,7 @@ class ReadinessTest {
         val report = readiness(
             path = SetupPath.WirelessDebugging,
             checks = checks(wirelessDebugging = Tri.YES),
-            state = ConnectionState.Online(deviceId = "dev-1", warning = "adbd_unreachable: wireless off"),
+            state = ConnectionState.Online(deviceId = "dev-1", warning = "Wireless debugging unreachable: refused"),
         )
 
         assertEquals(Tri.NO, report.steps[Step.AGENT_REACHES_ADBD])
@@ -85,7 +85,7 @@ class ReadinessTest {
             state = ConnectionState.Online(
                 deviceId = "dev-1",
                 adbdEndpoint = "127.0.0.1:5555",
-                warning = "adbd_unreachable: wireless off",
+                warning = "Wireless debugging unreachable: refused",
             ),
         )
 
