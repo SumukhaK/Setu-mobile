@@ -53,12 +53,12 @@ class HostViewModelTest {
         connection.value = ConnectionState.Online(
             deviceId = "dev-9",
             pairingCode = "1234-567890",
-            warning = "adbd_unreachable",
+            warning = "Wireless debugging unreachable: refused",
         )
         val online = viewModel.uiState.value
         assertEquals("dev-9", online.deviceId)
         assertEquals("1234-567890", online.pairingCode)
-        assertEquals("adbd_unreachable", online.warning)
+        assertEquals("Wireless debugging unreachable: refused", online.warning)
     }
 
     // AT-06: -1 means no countdown; 2500 ms rounds up to 3 seconds.

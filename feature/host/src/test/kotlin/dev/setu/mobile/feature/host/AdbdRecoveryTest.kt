@@ -46,7 +46,7 @@ class AdbdRecoveryTest {
         render(online(warning = UNREACHABLE, adbdEndpoint = "127.0.0.1:5555"))
 
         compose.onNodeWithText("Fix Android debugger").assertExists()
-        compose.onAllNodesWithText("Android debugger: 127.0.0.1:5555").assertCountEquals(0)
+        compose.onAllNodesWithText("Debugger last seen at 127.0.0.1:5555").assertCountEquals(0)
     }
 
     // P10: recovery needs no action in the app once the SDK reports an endpoint.
@@ -56,7 +56,7 @@ class AdbdRecoveryTest {
 
         connection.value = online(adbdEndpoint = "192.168.1.20:37123")
 
-        compose.onNodeWithText("Android debugger: 192.168.1.20:37123").assertExists()
+        compose.onNodeWithText("Debugger last seen at 192.168.1.20:37123").assertExists()
         compose.onAllNodesWithText("Fix Android debugger").assertCountEquals(0)
     }
 
@@ -83,7 +83,7 @@ class AdbdRecoveryTest {
     private fun render(state: ConnectionState) {
         connection.value = state
         val viewModel = HostViewModel(connection, NoActions, relayConfigured = true)
-        compose.setContent { MaterialTheme { HostScreen(viewModel) } }
+        compose.setContent { MaterialTheme { HostScreen(viewModel, onFixDebugger = {}) } }
     }
 
     private companion object {
