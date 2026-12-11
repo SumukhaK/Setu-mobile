@@ -10,7 +10,7 @@
 
     <string name="managed_waiting_title">Waiting for IT policy configuration</string>
     <string name="managed_waiting_detail">Ask %1$s to finish managing this phone before hosting can start.</string>
-    <string name="managed_waiting_label">PolicyMissing</string>
+    <string name="managed_waiting_label">Managed device</string>
     <string name="managed_waiting_device">Corporate setup pending</string>
     <string name="managed_waiting_missing">Missing: %1$s</string>
     <string name="managed_missing_enrollment_token">Enrollment token</string>

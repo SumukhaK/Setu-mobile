@@ -123,7 +123,9 @@ class ManagedScreensTest {
         render(ManagedUiState.Waiting("Northstar QA", ManagedMissing.POLICY))
 
         compose.onNodeWithText("Waiting for IT policy configuration").assertExists()
+        compose.onNodeWithText("Managed device").assertExists()
         compose.onNodeWithText("Missing: Device policy configuration").assertExists()
+        compose.onAllNodesWithText("PolicyMissing").assertCountEquals(0)
         assertNoSoloHostOrPairingCode()
     }
 
@@ -141,22 +143,69 @@ class ManagedScreensTest {
 
         compose.onNodeWithText("Debugging is restricted").assertExists()
         compose.onNodeWithText("Policy enforced").assertExists()
+        compose.onNodeWithText("debugging disabled").assertExists()
         compose.onNodeWithText("Recheck IT policy").assertExists()
         assertNoSoloHostOrPairingCode()
     }
 
     @Test
-    fun p07AcknowledgingTransitionShowsWaitingAndCallsTheAction() {
+    fun configuredCorporateDeviceWithoutTokenMustWait() {
+        val state = managedUiState(
+            corporate(missing = null),
+            ConnectionState.Idle,
+            enrollmentToken = null,
+            ackStore = store(),
+            organization = "Northstar QA",
+        )
+
+        assertEquals(ManagedMissing.ENROLLMENT_TOKEN, (state as ManagedUiState.Waiting).missing)
+    }
+
+    @Test
+    fun soloDeviceBlockedHasNoManagedGate() {
+        assertNull(
+            managedUiState(
+                PolicyStatus(),
+                ConnectionState.Blocked("debugging disabled"),
+                enrollmentToken = null,
+                ackStore = store(),
+            ),
+        )
+    }
+
+    @Test
+    fun p07AcknowledgingTransitionShowsWaiting() {
         val ack = store()
         var acknowledged = 0
+        val transition = managedUiState(
+            corporate(),
+            ConnectionState.PolicyMissing("policy_json"),
+            "enroll-1",
+            ack,
+            "Northstar QA",
+        ) as ManagedUiState.Transition
+
         compose.setContent {
             MaterialTheme {
-                ManagedScreen(
-                    policyStatus = corporate(),
-                    connectionState = ConnectionState.PolicyMissing("policy_json"),
-                    enrollmentToken = "enroll-1",
-                    ackStore = ack,
-                    actions = ManagedActions(organization = "Northstar QA", acknowledge = { acknowledged++ }),
+                val holder = androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf<ManagedUiState>(transition)
+                }
+                ManagedContent(
+                    state = holder.value,
+                    actions = ManagedActions(
+                        organization = "Northstar QA",
+                        acknowledge = {
+                            ack.acknowledge("enroll-1")
+                            acknowledged++
+                            holder.value = managedUiState(
+                                corporate(),
+                                ConnectionState.PolicyMissing("policy_json"),
+                                "enroll-1",
+                                ack,
+                                "Northstar QA",
+                            ) as ManagedUiState.Waiting
+                        },
+                    ),
                 )
             }
         }

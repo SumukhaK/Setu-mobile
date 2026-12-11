@@ -8,10 +8,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -67,40 +64,14 @@ fun managedUiState(
         policyStatus.managed ||
         !enrollmentToken.isNullOrBlank()
     val missing = reported ?: EnrollmentAckStore.ENROLLMENT_TOKEN_RESTRICTION
-        .takeIf { enrollmentToken.isNullOrBlank() }
+        .takeIf { managed && enrollmentToken.isNullOrBlank() }
     return when {
-        blocked != null -> ManagedUiState.Blocked(organization, blocked.reason)
+        blocked != null && managed -> ManagedUiState.Blocked(organization, blocked.reason)
         !managed -> null
         !enrollmentToken.isNullOrBlank() && ackStore.shouldShowTransition(enrollmentToken) ->
             ManagedUiState.Transition(organization)
         missing != null -> ManagedUiState.Waiting(organization, missingKind(missing, enrollmentToken))
         else -> null
-    }
-}
-
-@Composable
-fun ManagedScreen(
-    policyStatus: PolicyStatus,
-    connectionState: ConnectionState,
-    enrollmentToken: String?,
-    ackStore: EnrollmentAckStore,
-    actions: ManagedActions = ManagedActions(),
-) {
-    var acknowledgment by remember(enrollmentToken) { mutableIntStateOf(0) }
-    val state = remember(policyStatus, connectionState, enrollmentToken, acknowledgment) {
-        managedUiState(policyStatus, connectionState, enrollmentToken, ackStore, actions.organization)
-    }
-    state?.let { current ->
-        ManagedContent(
-            state = current,
-            actions = actions.copy(
-                acknowledge = {
-                    enrollmentToken?.let(ackStore::acknowledge)
-                    acknowledgment++
-                    actions.acknowledge()
-                },
-            ),
-        )
     }
 }
 
@@ -115,7 +86,7 @@ fun ManagedContent(state: ManagedUiState, actions: ManagedActions = ManagedActio
         when (state) {
             is ManagedUiState.Transition -> TransitionContent(state, actions.acknowledge)
             is ManagedUiState.Waiting -> WaitingContent(state, actions.recheckPolicy)
-            is ManagedUiState.Blocked -> BlockedContent(actions.recheckPolicy)
+            is ManagedUiState.Blocked -> BlockedContent(state, actions.recheckPolicy)
         }
     }
 }
@@ -158,13 +129,14 @@ private fun WaitingContent(state: ManagedUiState.Waiting, onRecheck: () -> Unit)
 }
 
 @Composable
-private fun BlockedContent(onRecheck: () -> Unit) {
+private fun BlockedContent(state: ManagedUiState.Blocked, onRecheck: () -> Unit) {
     Heading(
         title = stringResource(R.string.managed_blocked_title),
         detail = stringResource(R.string.managed_blocked_detail),
         label = stringResource(R.string.managed_blocked_label),
     )
     Text(text = stringResource(R.string.managed_blocked_device), style = MaterialTheme.typography.titleMedium)
+    state.reason?.takeIf { it.isNotBlank() }?.let { Text(text = it) }
     Text(text = stringResource(R.string.managed_blocked_notice))
     Button(onClick = onRecheck) { Text(stringResource(R.string.managed_recheck)) }
 }

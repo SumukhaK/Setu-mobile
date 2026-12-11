@@ -38,6 +38,8 @@ import dev.setu.mobile.service.HostingRegistry
 import dev.setu.mobile.service.HostingService
 
 class MainActivity : ComponentActivity() {
+    internal var hostViewModelForTest: HostViewModel? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val actions = ActivityHostingActions(applicationContext)
@@ -82,15 +84,17 @@ class MainActivity : ComponentActivity() {
     private fun HostTab(actions: HostingActions, onFixDebugger: () -> Unit) {
         val policy by HostingRegistry.policyStatus.collectAsStateWithLifecycle()
         val connection by HostingRegistry.connectionState.collectAsStateWithLifecycle()
-        val enrollmentToken = EnrollmentAckStore.currentEnrollmentToken(applicationContext)
+        val enrollmentToken = remember { EnrollmentAckStore.currentEnrollmentToken(applicationContext) }
         val ackStore = remember { EnrollmentAckStore(applicationContext) }
         var acknowledgment by remember { mutableIntStateOf(0) }
-        val managed = remember(policy, connection, enrollmentToken, acknowledgment) {
+        val managed =
+            policy.mode == Mode.CORPORATE || policy.managed || !enrollmentToken.isNullOrBlank()
+        val managedState = remember(policy, connection, enrollmentToken, acknowledgment) {
             managedUiState(policy, connection, enrollmentToken, ackStore)
         }
-        if (managed != null) {
+        if (managedState != null) {
             ManagedContent(
-                state = managed,
+                state = managedState,
                 actions = ManagedActions(
                     acknowledge = {
                         enrollmentToken?.let(ackStore::acknowledge)
@@ -106,9 +110,10 @@ class MainActivity : ComponentActivity() {
                     actions = actions,
                     relayConfigured = BuildConfig.SETU_RELAY_URL.isNotBlank(),
                     sessions = HostingRegistry.sessions,
-                    showPairingCode = policy.mode != Mode.CORPORATE && !policy.managed,
+                    showPairingCode = !managed,
                 )
             }
+            hostViewModelForTest = hostViewModel
             HostScreen(hostViewModel, onFixDebugger = onFixDebugger)
         }
     }
