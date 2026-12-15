@@ -134,6 +134,59 @@ class MainActivityTest {
         compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
     }
 
+    // AT-09: removing the EMM restriction re-enables the pairing code on resume.
+    @Test
+    fun enrollmentTokenRemovedOnResumeRestoresPairingCode() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val restrictions = Bundle().apply { putString("enroll_token", "enroll-1") }
+        shadowOf(context.getSystemService(RestrictionsManager::class.java))
+            .setApplicationRestrictions(restrictions)
+        EnrollmentAckStore(context).acknowledge("enroll-1")
+        host.policyStatus.value = PolicyStatus()
+        host.connectionState.value =
+            ConnectionState.Online(deviceId = "dev-1", pairingCode = "1234-567890")
+        HostingRegistry.attach(host)
+        compose.onNodeWithText("Host").performClick()
+        compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
+
+        shadowOf(context.getSystemService(RestrictionsManager::class.java))
+            .setApplicationRestrictions(Bundle())
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Setu code", substring = true).assertExists()
+    }
+
+    // AT-09: acknowledging the transition falls through to the host screen but still hides the code.
+    @Test
+    fun acknowledgingTransitionFallsThroughToHostStillHidesTheCode() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        shadowOf(context.getSystemService(RestrictionsManager::class.java))
+            .setApplicationRestrictions(Bundle())
+        host.policyStatus.value = PolicyStatus()
+        host.connectionState.value =
+            ConnectionState.Online(deviceId = "dev-1", pairingCode = "1234-567890")
+        HostingRegistry.attach(host)
+        compose.onNodeWithText("Host").performClick()
+        compose.onNodeWithText("Setu code", substring = true).assertExists()
+
+        val restrictions = Bundle().apply { putString("enroll_token", "enroll-1") }
+        shadowOf(context.getSystemService(RestrictionsManager::class.java))
+            .setApplicationRestrictions(restrictions)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Your organization now manages this device").assertExists()
+        compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
+
+        compose.onNodeWithText("I understand").performClick()
+        compose.waitForIdle()
+
+        compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
+    }
+
     // P10: the fix opens the guidance for this phone's setup path (A08).
     @Test
     fun p10FixAndroidDebuggerOpensThePrepareTab() {

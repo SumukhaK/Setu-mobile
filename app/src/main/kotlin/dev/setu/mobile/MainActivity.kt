@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
                 ),
             )
         } else {
-            val hostViewModel = viewModel(key = "host-${policy.mode}-${policy.managed}") {
+            val hostViewModel = viewModel(key = "host-${managed}") {
                 HostViewModel(
                     connectionState = HostingRegistry.connectionState,
                     actions = actions,

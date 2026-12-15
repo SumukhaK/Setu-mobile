@@ -219,7 +219,6 @@ class ManagedScreensTest {
                 ManagedContent(
                     state = holder.value,
                     actions = ManagedActions(
-                        organization = "Northstar QA",
                         acknowledge = {
                             ack.acknowledge("enroll-1")
                             acknowledged++

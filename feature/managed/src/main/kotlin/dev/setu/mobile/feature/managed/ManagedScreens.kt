@@ -37,9 +37,8 @@ sealed interface ManagedUiState {
 
 enum class ManagedMissing { ENROLLMENT_TOKEN, POLICY }
 
-/** User intents plus the organization name used in copy. */
+/** User intents. */
 data class ManagedActions(
-    val organization: String = DEFAULT_MANAGED_ORGANIZATION,
     val acknowledge: () -> Unit = {},
     val recheckPolicy: () -> Unit = {},
 )
