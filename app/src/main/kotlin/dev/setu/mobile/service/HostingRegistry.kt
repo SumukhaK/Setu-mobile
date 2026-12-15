@@ -2,6 +2,7 @@ package dev.setu.mobile.service
 
 import dev.genadb.sdk.ConnectionState
 import dev.genadb.sdk.DeviceSession
+import dev.genadb.sdk.PolicyStatus
 import dev.setu.mobile.core.setu.SetuHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,10 @@ object HostingRegistry {
         .flatMapLatest { it?.connectionState ?: flowOf(ConnectionState.Idle) }
         .stateIn(scope, SharingStarted.Eagerly, ConnectionState.Idle)
 
+    val policyStatus: StateFlow<PolicyStatus> = attached
+        .flatMapLatest { it?.policyStatus ?: flowOf(PolicyStatus()) }
+        .stateIn(scope, SharingStarted.Eagerly, PolicyStatus())
+
     val sessions: StateFlow<List<DeviceSession>> = attached
         .flatMapLatest { it?.sessions ?: flowOf(emptyList()) }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
@@ -36,6 +41,8 @@ object HostingRegistry {
     suspend fun pair(): String = attached.value?.pair() ?: error("not hosting")
 
     fun endSession(id: String): Boolean = attached.value?.endSession(id) ?: false
+
+    fun refreshPolicy(): PolicyStatus = attached.value?.refreshPolicy() ?: PolicyStatus()
 
     internal fun attach(host: SetuHost) {
         attached.value = host

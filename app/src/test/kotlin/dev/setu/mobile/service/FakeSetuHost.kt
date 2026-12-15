@@ -62,6 +62,12 @@ class FakeSetuHost : SetuHost {
 
     override fun refreshPolicy(): PolicyStatus {
         calls += "refreshPolicy"
+        policyStatus.value = policyStatus.value.copy(missing = null)
+        if (connectionState.value is ConnectionState.Blocked ||
+            connectionState.value is ConnectionState.PolicyMissing
+        ) {
+            connectionState.value = ConnectionState.Idle
+        }
         return policyStatus.value
     }
 }

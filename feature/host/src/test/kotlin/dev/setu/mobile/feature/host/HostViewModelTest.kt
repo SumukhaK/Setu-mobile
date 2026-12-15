@@ -61,6 +61,23 @@ class HostViewModelTest {
         assertEquals("Wireless debugging unreachable: refused", online.warning)
     }
 
+    // AT-09 / P07: managed hosting keeps the device id but suppresses the pairing code.
+    @Test
+    fun p07ManagedHostingSuppressesPairingCode() {
+        val connection = MutableStateFlow<ConnectionState>(
+            ConnectionState.Online(deviceId = "dev-1", pairingCode = "1234-567890"),
+        )
+        val viewModel = HostViewModel(
+            connection,
+            FakeActions(),
+            relayConfigured = true,
+            showPairingCode = false,
+        )
+
+        assertEquals("dev-1", viewModel.uiState.value.deviceId)
+        assertNull(viewModel.uiState.value.pairingCode)
+    }
+
     // AT-06: -1 means no countdown; 2500 ms rounds up to 3 seconds.
     @Test
     fun p10ReconnectingWithoutRetryHasNoMessage() {

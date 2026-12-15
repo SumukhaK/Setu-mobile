@@ -2,6 +2,8 @@ package dev.setu.mobile.core.setu
 
 import androidx.test.core.app.ApplicationProvider
 import dev.genadb.sdk.ConnectionState
+import dev.genadb.sdk.GenAdbException
+import dev.genadb.sdk.ManagedPolicy
 import dev.genadb.sdk.Mode
 import dev.genadb.sdk.SetuConfig
 import dev.genadb.sdk.SetuManager
@@ -74,6 +76,28 @@ class SetuManagerHostTest {
         assertNull(policy.missing)
         assertEquals(ConnectionState.Idle, host.connectionState.value)
         assertNull(launcher.launches.poll(200, TimeUnit.MILLISECONDS))
+    }
+
+    // AT-09: the SDK refuses to mint a pairing code for a corporate/managed device.
+    @Test
+    fun corporateHostPairIsUnavailable() = runBlocking {
+        val launcher = FakeAgentLauncher()
+        val host = host(
+            launcher,
+            FakePolicyProvider(
+                ManagedPolicy(
+                    relayUrl = "wss://relay.test/",
+                    enrollmentToken = "enroll-1",
+                    policyJson = "{}",
+                ),
+            ),
+        )
+        assertEquals(Mode.CORPORATE, host.refreshPolicy().mode)
+
+        val error = runCatching { host.pair() }.exceptionOrNull()
+
+        assertTrue(error is GenAdbException.PairingUnavailable)
+        host.stop()
     }
 
     // Smoke: one launch, then scripted online + pairing_code lines reach Online.
