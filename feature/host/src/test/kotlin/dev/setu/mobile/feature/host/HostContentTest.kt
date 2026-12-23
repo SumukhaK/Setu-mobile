@@ -88,7 +88,7 @@ class HostContentTest {
     fun p10NoRelayShowsMessageAndDisablesStart() {
         render(state(HostStatus.IDLE, message = HostMessage.NoRelay))
 
-        compose.onNodeWithText("No relay is configured in this build.").assertExists()
+        compose.onNodeWithText("No relay is set. Add one in Settings.").assertExists()
         compose.onNodeWithText("Start hosting").assertIsNotEnabled()
     }
 

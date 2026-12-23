@@ -1,17 +1,21 @@
 package dev.setu.mobile.service
 
+import dev.genadb.sdk.AuditEvent
 import dev.genadb.sdk.ConnectionState
 import dev.genadb.sdk.DeviceSession
 import dev.genadb.sdk.PolicyStatus
 import dev.genadb.sdk.SetuConfig
 import dev.setu.mobile.core.setu.SetuHost
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.File
 
 /** Recording [SetuHost] for service tests (AD-10). No SDK, no mocking library. */
 class FakeSetuHost : SetuHost {
     override val connectionState: MutableStateFlow<ConnectionState> = MutableStateFlow(ConnectionState.Idle)
     override val policyStatus: MutableStateFlow<PolicyStatus> = MutableStateFlow(PolicyStatus())
     override val sessions: MutableStateFlow<List<DeviceSession>> = MutableStateFlow(emptyList())
+    override val recentAuditEvents: MutableStateFlow<List<AuditEvent>> = MutableStateFlow(emptyList())
+    override var auditLogFile: File? = null
 
     /** Call names in order: "refreshPolicy", "start", "stop". */
     val calls = mutableListOf<String>()

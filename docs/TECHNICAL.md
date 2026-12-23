@@ -30,13 +30,16 @@ settings.gradle.kts build.gradle.kts gradle.properties gradle/libs.versions.toml
 config/detekt/detekt.yml        generated defaults
 third_party/setu-android/       vendored setu-android-1.1.0.aar + README (sha256 c5d3b368…cf94c)
 app/                            :app, namespace dev.setu.mobile
-  src/main/kotlin/dev/setu/mobile/MainActivity.kt   Prepare / Host tabs; live HostingRegistry state
+  src/main/kotlin/dev/setu/mobile/MainActivity.kt   Device / Settings pages, Prepare / Host tabs; edge to edge
+  src/main/kotlin/dev/setu/mobile/HostTab.kt, SettingsTab.kt      wire the feature screens to live HostingRegistry state
+  src/main/kotlin/dev/setu/mobile/RelayStore.kt     relay address saved on this phone, else the build's
+  src/main/kotlin/dev/setu/mobile/AuditExport.kt    copies the audit log to the cache and shares the copy
   src/main/kotlin/dev/setu/mobile/service/HostingService.kt       FGS (specialUse), owns SDK lifecycle
   src/main/kotlin/dev/setu/mobile/service/HostingRegistry.kt      process-wide attached host state (AD-15)
   src/main/kotlin/dev/setu/mobile/service/HostingNotification.kt  publicText-only, VISIBILITY_SECRET
   src/main/res/values/strings.xml                                 channel name, FGS subtype
   src/test/.../service/FakeSetuHost.kt, HostingServiceTest.kt, HostingNotificationTest.kt, HostingRegistryTest.kt
-  src/main/res/xml/             backup_rules, data_extraction_rules (exclude everything)
+  src/main/res/xml/             backup_rules, data_extraction_rules (exclude everything), file_paths (audit export only)
   src/test/.../MainActivityTest.kt                  P01 UI (Robolectric)
 core/setu/                      :core:setu, namespace dev.setu.mobile.core.setu
   src/main/.../SetuHost.kt, SetuManagerHost.kt      SDK seam
@@ -48,6 +51,7 @@ core/readiness/                 :core:readiness, namespace dev.setu.mobile.core.
   src/main/AndroidManifest.xml  ACCESS_NETWORK_STATE, <queries> (5 vendor packages + battery settings action)
 feature/setup/                  :feature:setup (AT-05): DeviceProbe, SetupViewModel, SetupScreen/SetupContent, steps/, MiuiInstallHelp, SettingsIntents
 feature/host/                   :feature:host (AT-06): HostViewModel, HostScreen/HostContent; no SetuHost dependency
+feature/settings/               :feature:settings (AT-10): SettingsContent, RelayAddress, DeviceAuditContent; no SetuHost dependency
 index.html prototype.*          browser wireframe prototype (not app code)
 docs/                           SCREENS, TDD_TICKETS (index), TECHNICAL, PROCESS_MIGRATION, adr/, prompts/
 ```
@@ -98,7 +102,8 @@ The SDK's permissions (INTERNET, network/wifi state, multicast) come in through 
 - AD-12 (AT-03): No SDK or policy field controls the USB fallback. Readiness takes `usbFallbackAllowed: Boolean` as an input (default true). AT-09 supplies it from an app EMM restriction (`allow_usb_fallback`, default true).
 - AD-13 (AT-04): `:core:readiness` has no UI. The MIUI install-recovery sheet moves to AT-05; AT-04 only detects `Oem.XIAOMI`. OEM switches (autostart, Never sleeping apps) can't be read, so they are not readiness steps: AT-05 shows them as guidance only (no confirm state). Only `Step.BATTERY` (from `isIgnoringBatteryOptimizations`) joins the report; the device checks travel as `DeviceChecks(developerOptions, wirelessDebugging, notifications, battery)` because detekt `LongParameterList` fires at 6 params. Vendor intents are offered only when they resolve; app details is always the last fallback. Never use `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
 - AD-14 (AT-05): Feature modules are `:feature:<name>` with a stateless `XContent(state, actions)` composable plus a thin stateful `XScreen`. ViewModels are built with `viewModel { }` initializers (no DI) and take their inputs as constructor params: `SetupViewModel` gets a `DeviceProbe`, `usbFallbackAllowed` and a `StateFlow<ConnectionState>`. AT-06 replaces the constant `Idle` with the live `HostingRegistry.connectionState`.
-- AD-15 (AT-06): Live SDK state reaches the UI through `HostingRegistry` (app, process-wide): `HostingService` attaches its `SetuHost` after `createHost()` and detaches in `onDestroy`; `connectionState` is the attached host's state or `Idle`. UI never calls `SetuManager.getInstance` (it would create a second default instance). Feature modules don't depend on `SetuHost`: they take `StateFlow<ConnectionState>` plus an actions interface, and `:app` adapts. Start/stop still go only through `HostingService` (AD-1); `pair()` is read-side and goes through the registry. Solo relay URL comes from the build (`setu.relayUrl` Gradle property → `BuildConfig.SETU_RELAY_URL`) until AT-10.
+- AD-15 (AT-06): Live SDK state reaches the UI through `HostingRegistry` (app, process-wide): `HostingService` attaches its `SetuHost` after `createHost()` and detaches in `onDestroy`; `connectionState` is the attached host's state or `Idle`. UI never calls `SetuManager.getInstance` (it would create a second default instance). Feature modules don't depend on `SetuHost`: they take `StateFlow<ConnectionState>` plus an actions interface, and `:app` adapts. Start/stop still go only through `HostingService` (AD-1); `pair()` is read-side and goes through the registry. The Solo relay is the address saved in Settings (`RelayStore`), else the build's (`setu.relayUrl` Gradle property → `BuildConfig.SETU_RELAY_URL`).
+- AD-16 (AT-10): The app keeps the SDK's audit default (`AuditMode.AUTO`): the log is on in Corporate and off in Solo. The audit screen says so, shows records read-only and never claims the log is intact; that check is `setu audit verify` on the exported file. Export shares a copy in the cache, so no other app can reach the SDK's state directory.
 
 ## Known technical debt
 

@@ -1,5 +1,6 @@
 package dev.setu.mobile.service
 
+import dev.genadb.sdk.AuditEvent
 import dev.genadb.sdk.ConnectionState
 import dev.genadb.sdk.DeviceSession
 import dev.genadb.sdk.PolicyStatus
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import java.io.File
 
 /**
  * Process-wide access to the attached host's state (AD-15). Only HostingService
@@ -37,6 +39,13 @@ object HostingRegistry {
     val sessions: StateFlow<List<DeviceSession>> = attached
         .flatMapLatest { it?.sessions ?: flowOf(emptyList()) }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    val recentAuditEvents: StateFlow<List<AuditEvent>> = attached
+        .flatMapLatest { it?.recentAuditEvents ?: flowOf(emptyList()) }
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    /** Null while nothing is hosting or auditing is off. */
+    val auditLogFile: File? get() = attached.value?.auditLogFile
 
     suspend fun pair(): String = attached.value?.pair() ?: error("not hosting")
 
