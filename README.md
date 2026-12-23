@@ -1,6 +1,6 @@
 # Setu for Android
 
-Browser wireframes for the native Setu Android companion. The prototype targets Setu-SDK v1.1.0 ([921aded](https://github.com/SumukhaK/Setu/commit/921aded)). The selected design uses Field's guided setup and Relay's bottom navigation. The host decides the setup path using Android version, network and managed policy.
+The native Android companion of Setu Desktop: it hosts this phone so a paired computer can reach it with ADB. It uses Setu-SDK v1.1.0 ([921aded](https://github.com/SumukhaK/Setu/commit/921aded)). This repository also holds the browser wireframes. The selected design uses Field's guided setup and Relay's bottom navigation. The host decides the setup path using Android version, network and managed policy.
 
 [Current setup preview](docs/previews/current.png) · [Screen inventory and wireframes](docs/SCREENS.md) · [Canonical journeys and TDD acceptance tests](https://github.com/SumukhaK/Setu-Desktop/blob/main/docs/JOURNEYS.md)
 
@@ -42,7 +42,7 @@ The Android app lives in `:app` and `:core:setu` and uses the vendored Setu SDK 
 ./gradlew :app:assembleDebug              # debug APK
 ```
 
-Work is tracked in GitHub Issues; [docs/TDD_TICKETS.md](docs/TDD_TICKETS.md) is the index. Builders start from the selected issue and [docs/prompts/task.md](docs/prompts/task.md).
+Work is tracked in GitHub Issues; [docs/TDD_TICKETS.md](docs/TDD_TICKETS.md) is the index. Builders start from the selected issue.
 
 <details>
 <summary>Historical walkthrough from before the SDK audit</summary>

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -56,7 +55,7 @@ class MainActivity : ComponentActivity() {
         val relayStore = RelayStore(applicationContext)
         val actions = ActivityHostingActions(applicationContext, relayStore)
         setContent {
-            MaterialTheme { SetuApp(actions, relayStore) }
+            SetuTheme { SetuApp(actions, relayStore) }
         }
     }
 }
@@ -92,7 +91,7 @@ private fun SetuApp(actions: HostingActions, relayStore: RelayStore) {
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(text = "Setu")
+            SetuHeader()
             if (page == SETTINGS_PAGE) {
                 SettingsTab(relayStore, onOpenReadiness = showReadiness)
             } else {

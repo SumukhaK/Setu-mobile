@@ -3,15 +3,14 @@
 The technical picture and decisions for `SumukhaK/Setu-mobile`.
 
 Work status is not here. GitHub Issues are the tracker; the builder prompt is generated
-from the selected issue and `docs/prompts/task.md`; the code map is generated
-(`docs/CODEMAP.md`, follow-up). Process history: `docs/PROCESS_MIGRATION.md`.
+from the selected issue. Process history: `docs/PROCESS_MIGRATION.md`.
 
 SDK baseline: Setu-SDK v1.1.0 (`SumukhaK/Setu` tag `v1.1.0`, commit `921aded`)
 
 ## Pipeline
 
 - Architect/reviewer: Claude. Builders: one issue per PR, branch from latest `develop` and open the PR into `develop`. `main` moves only by a release PR from `develop`; see README "Branches and merging".
-- Builder prompt: generated from the selected issue plus `docs/prompts/task.md`. Desktop runs in parallel with its own prompt. Review fixes: `docs/REVIEW_FIX_PROMPT.md`.
+- Builder prompt: generated from the selected issue. Desktop runs in parallel with its own prompt.
 - Acceptance tests: Setu-Desktop `docs/JOURNEYS.md` P01–P22 (canonical for both apps). Screens: `docs/SCREENS.md` here.
 - SDK contract: https://github.com/SumukhaK/Setu/blob/v1.1.0/API_SPEC.md (§4 Android SDK, §4.4 notifications, §1.5 events).
 
@@ -21,7 +20,7 @@ SDK baseline: Setu-SDK v1.1.0 (`SumukhaK/Setu` tag `v1.1.0`, commit `921aded`)
 - Layers: `ui` (Compose + ViewModel, `StateFlow` UDF) → `domain/usecase` → `data/repository` (`SetuHost`) → SDK. Only create a layer when a ticket needs it.
 - Gates: `./gradlew testDebugUnitTest detekt lint` and `./gradlew :app:assembleDebug`. Lint `warningsAsErrors` + `abortOnError`.
 - Tests: JUnit 4, Robolectric 4.15.1 (`@Config(sdk = [35])`), Turbine, coroutines-test. PR CI runs the Android checks (`Android CI`), and the `protect-develop` and `protect-main` rulesets require it to be green before merge. The builder also pastes gate output.
-- The Android SDK can't be downloaded in Claude's cloud session, so the reviewer relies on the builder's pasted gate output and reads the code.
+- Claude's cloud session can build once its environment allows `dl.google.com`; without that, the reviewer relies on the builder's pasted gate output.
 
 ## Directory map
 
@@ -100,6 +99,7 @@ The SDK's permissions (INTERNET, network/wifi state, multicast) come in through 
 - AD-10 (AT-02): App tests that need SDK state use a `FakeSetuHost` (MutableStateFlows) in `app/src/test`. Only `:core:setu` tests run the real SDK with the fake agent.
 - AD-11 (AT-02): `startForeground(..., ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST)`, not `..._SPECIAL_USE` (API 34 constant trips lint at minSdk 29). The manifest declares `specialUse`, so behaviour is identical.
 - AD-12 (AT-03): No SDK or policy field controls the USB fallback. Readiness takes `usbFallbackAllowed: Boolean` as an input (default true). AT-09 supplies it from an app EMM restriction (`allow_usb_fallback`, default true).
+- AD-19: `SetuTheme` (app) holds the palette of the selected design (`prototype.css`), light only. Screens read `MaterialTheme` and never name a colour; `res/values/colors.xml` repeats only the two values Android needs before Compose runs. The mark is the design's wave (`ic_setu`), used by the header, the launcher icon and the notification.
 - AD-18: The Host tab has no control to renew the code (P01, P03). The agent changes it after each pairing and after three wrong tries. `SetuManager.pair()` only returns the current code, so a button on it did nothing.
 - AD-17 (AT-09): `ManagedRestrictions` (app) is the one place the app reads EMM restrictions; `res/xml/app_restrictions.xml` declares them. Any SDK key makes the phone managed even before the first start. A managed phone uses the EMM relay, else the build's, and never the relay saved in Solo, including when it is enrolled while hosting.
 - AD-13 (AT-04): `:core:readiness` has no UI. The MIUI install-recovery sheet moves to AT-05; AT-04 only detects `Oem.XIAOMI`. OEM switches (autostart, Never sleeping apps) can't be read, so they are not readiness steps: AT-05 shows them as guidance only (no confirm state). Only `Step.BATTERY` (from `isIgnoringBatteryOptimizations`) joins the report; the device checks travel as `DeviceChecks(developerOptions, wirelessDebugging, notifications, battery)` because detekt `LongParameterList` fires at 6 params. Vendor intents are offered only when they resolve; app details is always the last fallback. Never use `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.

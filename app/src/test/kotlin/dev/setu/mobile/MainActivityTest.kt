@@ -193,6 +193,17 @@ class MainActivityTest {
         compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
     }
 
+    // A01: the header says who controls hosting, and follows device management.
+    @Test
+    fun a01HeaderShowsSoloOrCorporate() {
+        compose.onNodeWithText("Solo").assertExists()
+
+        restrict { putString("enroll_token", "enroll-1") }
+
+        compose.onNodeWithText("Corporate").assertExists()
+        compose.onAllNodesWithText("Solo").assertCountEquals(0)
+    }
+
     // P10: the fix opens the guidance for this phone's setup path (A08).
     @Test
     fun p10FixAndroidDebuggerOpensThePrepareTab() {
