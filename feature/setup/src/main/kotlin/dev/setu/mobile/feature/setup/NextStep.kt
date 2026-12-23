@@ -27,10 +27,14 @@ private val requiredSteps = listOf(
 
 private val recommendedSteps = listOf(Step.NOTIFICATIONS, Step.BATTERY)
 
-/** Only a known NO asks for work: the debugger can't be checked before hosting starts. */
+/**
+ * Only a known NO asks for work: the debugger can't be checked before hosting starts.
+ * Once it answers, on any address, nothing is required any more.
+ */
 fun nextStep(report: ReadinessReport, hosting: Boolean): NextStep {
     fun firstMissing(steps: List<Step>): Step? = steps.firstOrNull { report.steps[it] == Tri.NO }
-    val required = firstMissing(requiredSteps)
+    val debuggerAnswers = report.steps[Step.AGENT_REACHES_ADBD] == Tri.YES
+    val required = if (debuggerAnswers) null else firstMissing(requiredSteps)
     val recommended = firstMissing(recommendedSteps)
     return when {
         required != null -> NextStep.Required(required)

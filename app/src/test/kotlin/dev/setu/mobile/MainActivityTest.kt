@@ -1,8 +1,11 @@
 package dev.setu.mobile
 
+import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.content.RestrictionsManager
 import android.os.Bundle
+import android.provider.Settings
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -25,7 +28,10 @@ import dev.genadb.sdk.PolicyStatus
 import dev.setu.mobile.feature.managed.EnrollmentAckStore
 import dev.setu.mobile.service.FakeSetuHost
 import dev.setu.mobile.service.HostingRegistry
+import dev.setu.mobile.service.HostingService
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -204,6 +210,53 @@ class MainActivityTest {
         compose.onNodeWithText("Corporate").assertExists()
         compose.onAllNodesWithText("Solo").assertCountEquals(0)
     }
+
+    // A02: Start hosting on Prepare starts the service and leads to the Host page.
+    @Test
+    fun a02StartHostingOnPrepareStartsWithARelay() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        RelayStore(context).save("ws://192.168.1.20:8080")
+        compose.activityRule.scenario.recreate()
+
+        startFromPrepare()
+
+        assertEquals(HostingService::class.java.name, nextStartedService()?.component?.className)
+    }
+
+    @Test
+    fun p10StartHostingOnPrepareWithoutARelayOnlyOpensHost() {
+        startFromPrepare()
+
+        compose.onNodeWithText("No relay is set. Add one in Settings.").assertExists()
+        assertNull(nextStartedService())
+    }
+
+    // P07: hosting waits until the person has seen that the organization manages this phone.
+    @Test
+    fun p07StartHostingOnPrepareWaitsForTheAcknowledgement() {
+        restrict {
+            putString("enroll_token", "enroll-1")
+            putString("policy_json", "{}")
+            putString("relay_url", "wss://relay.example.test")
+        }
+
+        startFromPrepare()
+
+        compose.onNodeWithText("Your organization now manages this device").assertExists()
+        assertNull(nextStartedService())
+    }
+
+    private fun startFromPrepare() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        Settings.Global.putInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.onNodeWithText("Start hosting").performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun nextStartedService(): Intent? =
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedService
 
     // P17: opening Setu while it hosts leads straight to Stop hosting.
     @Test
