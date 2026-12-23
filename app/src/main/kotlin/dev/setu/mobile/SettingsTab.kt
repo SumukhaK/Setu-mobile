@@ -36,12 +36,12 @@ fun SettingsTab(relayStore: RelayStore, onOpenReadiness: () -> Unit) {
     val policy by HostingRegistry.policyStatus.collectAsStateWithLifecycle()
     val connection by HostingRegistry.connectionState.collectAsStateWithLifecycle()
     val customRelay by relayStore.custom.collectAsStateWithLifecycle()
-    val enrollmentToken = rememberEnrollmentToken()
+    val restrictions by rememberManagedRestrictions()
     SettingsContent(
         state = SettingsUiState(
             customRelay = customRelay,
             hasBuiltInRelay = relayStore.hasBuiltIn,
-            managed = isManagedDevice(policy, connection, enrollmentToken),
+            managed = isManagedDevice(restrictions.applyTo(policy), connection, restrictions.enrollmentToken),
             hosting = connection !is ConnectionState.Idle,
         ),
         actions = SettingsActions(

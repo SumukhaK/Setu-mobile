@@ -92,6 +92,7 @@ private fun statusLabel(status: HostStatus): String = stringResource(
 @Composable
 private fun messageText(message: HostMessage): String = when (message) {
     HostMessage.NoRelay -> stringResource(R.string.host_no_relay)
+    HostMessage.NoManagedRelay -> stringResource(R.string.host_no_managed_relay)
     HostMessage.PairFailed -> stringResource(R.string.host_pair_failed)
     is HostMessage.RetryIn -> stringResource(R.string.host_retry_in, message.seconds)
 }

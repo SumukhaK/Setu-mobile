@@ -13,6 +13,8 @@ import dev.genadb.sdk.GenAdbException
 import dev.genadb.sdk.SetuConfig
 import dev.genadb.sdk.SetuManager
 import dev.genadb.sdk.SetuNotifications
+import dev.setu.mobile.BuildConfig
+import dev.setu.mobile.ManagedRestrictions
 import dev.setu.mobile.core.setu.SetuHost
 import dev.setu.mobile.core.setu.SetuManagerHost
 import kotlinx.coroutines.MainScope
@@ -31,7 +33,9 @@ open class HostingService : Service() {
     private val restrictionsReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             host.refreshPolicy()
-            startHost(relayUrl = null)
+            // The last start may have used a relay saved in Solo; a managed phone must drop it.
+            val managed = ManagedRestrictions.read(context).managed
+            startHost(relayUrl = if (managed) BuildConfig.SETU_RELAY_URL else null)
         }
     }
 
