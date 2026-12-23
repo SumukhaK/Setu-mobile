@@ -45,6 +45,14 @@ class NextStepTest {
         assertEquals(NextStep.Required(Step.AGENT_REACHES_ADBD), next)
     }
 
+    // P04: ADB works through another address, so the card must not say the debugger can't be reached.
+    @Test
+    fun p04ADebuggerOnAnotherAddressNeedsNoUsbSteps() {
+        val next = next(Step.USB_TCPIP_ENDPOINT to Tri.NO, Step.AGENT_REACHES_ADBD to Tri.YES, hosting = true)
+
+        assertEquals(NextStep.Hosting, next)
+    }
+
     @Test
     fun a02HostingHidesRecommendedSteps() {
         assertEquals(NextStep.Hosting, next(Step.BATTERY to Tri.NO, hosting = true))
