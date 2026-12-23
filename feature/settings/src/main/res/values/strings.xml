@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Device settings</string>
+
+    <string name="settings_management_title">Device management</string>
+    <string name="settings_management_solo">Solo: this is a personal device.</string>
+    <string name="settings_management_managed">Your organization manages Setu on this phone.</string>
+
+    <string name="settings_relay_title">Relay</string>
+    <string name="settings_relay_managed">Your organization sets the relay for this phone.</string>
+    <string name="settings_relay_label">Relay address</string>
+    <string name="settings_relay_hint">A wss:// or ws:// address, or host:port. Use the same relay as Setu Desktop.</string>
+    <string name="settings_relay_hint_built_in">A wss:// or ws:// address, or host:port. Use the same relay as Setu Desktop. Leave empty to use the built-in relay.</string>
+    <string name="settings_relay_invalid">Enter a wss:// or ws:// address, or host:port, without a user name or password.</string>
+    <string name="settings_relay_save">Save relay</string>
+    <string name="settings_relay_next_start">A new relay is used the next time you start hosting.</string>
+
+    <string name="settings_readiness_title">Readiness checks</string>
+    <string name="settings_readiness_body">Developer options, debugger, notifications and battery.</string>
+    <string name="settings_readiness_open">Open readiness checks</string>
+
+    <string name="settings_audit_title">Device audit</string>
+    <string name="settings_audit_body">What Setu recorded on this phone.</string>
+    <string name="settings_audit_open">Open device audit</string>
+
+    <string name="audit_back">Back to settings</string>
+    <string name="audit_not_hosting">Start hosting to see this phone\'s audit records.</string>
+    <string name="audit_off">Setu keeps no audit log on this phone in Solo.</string>
+    <string name="audit_empty">No records since hosting started.</string>
+    <string name="audit_check_hint">These are the latest records. To check that the log is intact, export it and run \"setu audit verify\" on a computer.</string>
+    <string name="audit_export">Export audit log</string>
+    <string name="audit_export_failed">Couldn\'t export the audit log. Try again.</string>
+    <string name="audit_record">%1$d · %2$s</string>
+    <string name="audit_field">%1$s: %2$s</string>
+</resources>

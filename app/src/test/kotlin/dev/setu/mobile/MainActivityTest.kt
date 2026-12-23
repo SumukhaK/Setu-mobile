@@ -4,14 +4,19 @@ import android.content.Context
 import android.content.RestrictionsManager
 import android.os.Bundle
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
+import dev.genadb.sdk.AuditEvent
 import dev.genadb.sdk.ConnectionState
 import dev.genadb.sdk.Mode
 import dev.genadb.sdk.PolicyStatus
@@ -67,7 +72,7 @@ class MainActivityTest {
         compose.onAllNodesWithText("Start hosting").assertCountEquals(0)
         compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
 
-        compose.onNodeWithText("Recheck IT policy").performClick()
+        compose.onNodeWithText("Recheck IT policy").performScrollTo().performClick()
         compose.waitForIdle()
         assertTrue("refreshPolicy" in host.calls)
         // FakeSetuHost.refreshPolicy() also resets the fake's connection state, so
@@ -181,7 +186,7 @@ class MainActivityTest {
         compose.onNodeWithText("Your organization now manages this device").assertExists()
         compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
 
-        compose.onNodeWithText("I understand").performClick()
+        compose.onNodeWithText("I understand").performScrollTo().performClick()
         compose.waitForIdle()
 
         compose.onAllNodesWithText("Setu code", substring = true).assertCountEquals(0)
@@ -198,5 +203,35 @@ class MainActivityTest {
         compose.onNodeWithText("Fix Android debugger").performClick()
 
         compose.onNodeWithText("Developer options").assertExists()
+    }
+
+    // AT-10: the relay saved in Settings is what makes hosting possible on a build without one.
+    @Test
+    fun savingARelayInSettingsEnablesStartHosting() {
+        compose.onNodeWithText("Host").performClick()
+        compose.onNodeWithText("Start hosting").assertIsNotEnabled()
+
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("ws://192.168.1.20:8080")
+        compose.onNodeWithText("Save relay").performScrollTo().performClick()
+        compose.onNodeWithText("Device").performClick()
+
+        compose.onNodeWithText("Start hosting").assertIsEnabled()
+    }
+
+    // P15, phone: the audit view shows the attached host's records.
+    @Test
+    fun p15SettingsOpensTheDeviceAudit() {
+        host.connectionState.value = ConnectionState.Online(deviceId = "dev-1")
+        host.policyStatus.value = PolicyStatus(mode = Mode.CORPORATE, managed = true, auditEnabled = true)
+        host.recentAuditEvents.value =
+            listOf(AuditEvent(1, "2026-12-23T04:41:00Z", "agent_start", "dev-1", emptyMap(), "h1", ""))
+        HostingRegistry.attach(host)
+
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Open device audit").performScrollTo().performClick()
+
+        compose.onNodeWithText("1 · agent_start").assertExists()
+        compose.onNodeWithText("Export audit log").assertExists()
     }
 }

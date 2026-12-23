@@ -93,7 +93,7 @@ open class HostingService : Service() {
                 host.start()
             }
         } catch (ignored: GenAdbException.NotConfigured) {
-            // No relay URL is known yet; settings storage arrives in AT-10.
+            // Neither the app nor device management supplied a relay.
             stopSelf()
         }
     }
