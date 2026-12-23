@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,26 +22,29 @@ import dev.setu.mobile.feature.host.R
 @Composable
 fun HostScreen(viewModel: HostViewModel, onFixDebugger: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Column {
-        AdbdRecovery(state.adbdUnreachable, state.adbdEndpoint, onFixDebugger)
-        HostContent(state, viewModel::start, viewModel::stop, viewModel::newCode, viewModel::endSession)
-    }
+    HostContent(
+        state,
+        HostContentActions(
+            start = viewModel::start,
+            stop = viewModel::stop,
+            newCode = viewModel::newCode,
+            endSession = viewModel::endSession,
+            fixDebugger = onFixDebugger,
+        ),
+    )
 }
 
+/** The whole page scrolls, so every button stays reachable on a short (landscape) screen. */
 @Composable
-fun HostContent(
-    state: HostUiState,
-    onStart: () -> Unit,
-    onStop: () -> Unit,
-    onNewCode: () -> Unit,
-    onEndSession: (String) -> Unit = {},
-) {
+fun HostContent(state: HostUiState, actions: HostContentActions) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        AdbdRecovery(state.adbdUnreachable, state.adbdEndpoint, actions.fixDebugger)
         Text(text = statusLabel(state.status), style = MaterialTheme.typography.titleLarge)
         if (state.status == HostStatus.ONLINE) {
             state.deviceId?.let { Text(stringResource(R.string.host_device_id, it)) }
@@ -58,21 +63,16 @@ fun HostContent(
         }
         state.message?.let { Text(messageText(it)) }
         if (state.status == HostStatus.IDLE) {
-            Button(onClick = onStart, enabled = state.canStart) { Text(stringResource(R.string.host_start)) }
+            Button(onClick = actions.start, enabled = state.canStart) { Text(stringResource(R.string.host_start)) }
         }
         if (state.status == HostStatus.ONLINE && state.pairingCode != null) {
-            Button(onClick = onNewCode) { Text(stringResource(R.string.host_new_code)) }
+            Button(onClick = actions.newCode) { Text(stringResource(R.string.host_new_code)) }
         }
         if (state.canStop) {
-            Button(onClick = onStop) { Text(stringResource(R.string.host_stop)) }
+            Button(onClick = actions.stop) { Text(stringResource(R.string.host_stop)) }
         }
         if (state.status == HostStatus.ONLINE) {
-            SessionsList(
-                state.sessions,
-                state.endingIds,
-                onEndSession,
-                modifier = Modifier.weight(1f),
-            )
+            SessionsList(state.sessions, state.endingIds, actions.endSession)
         }
     }
 }

@@ -22,6 +22,15 @@ interface HostingActions {
     fun endSession(id: String): Boolean
 }
 
+/** User intents. */
+data class HostContentActions(
+    val start: () -> Unit = {},
+    val stop: () -> Unit = {},
+    val newCode: () -> Unit = {},
+    val endSession: (String) -> Unit = {},
+    val fixDebugger: () -> Unit = {},
+)
+
 data class HostUiState(
     val status: HostStatus,
     val deviceId: String?,

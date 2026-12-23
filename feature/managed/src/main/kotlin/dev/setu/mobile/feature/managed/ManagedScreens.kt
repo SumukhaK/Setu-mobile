@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,6 +90,7 @@ fun ManagedContent(state: ManagedUiState, actions: ManagedActions = ManagedActio
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -103,7 +106,11 @@ fun ManagedContent(state: ManagedUiState, actions: ManagedActions = ManagedActio
 private fun TransitionContent(state: ManagedUiState.Transition, onAcknowledge: () -> Unit) {
     Heading(
         title = stringResource(R.string.managed_transition_title),
-        detail = stringResource(R.string.managed_transition_detail, state.organization),
+        detail = if (state.organization == DEFAULT_MANAGED_ORGANIZATION) {
+            stringResource(R.string.managed_transition_detail_unnamed)
+        } else {
+            stringResource(R.string.managed_transition_detail, state.organization)
+        },
         label = stringResource(R.string.managed_transition_label),
     )
     Text(text = stringResource(R.string.managed_transition_device), style = MaterialTheme.typography.titleMedium)

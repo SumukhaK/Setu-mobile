@@ -2,6 +2,7 @@
 <resources>
     <string name="managed_transition_title">Your organization now manages this device</string>
     <string name="managed_transition_detail">%1$s sent an enrollment token through Android device management.</string>
+    <string name="managed_transition_detail_unnamed">Your organization sent an enrollment token through Android device management.</string>
     <string name="managed_transition_label">Corporate enrollment</string>
     <string name="managed_transition_device">Organization managed</string>
     <string name="managed_transition_how">How access works</string>

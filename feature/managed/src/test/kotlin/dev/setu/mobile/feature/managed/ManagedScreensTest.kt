@@ -3,11 +3,13 @@ package dev.setu.mobile.feature.managed
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import dev.genadb.sdk.ConnectionState
 import dev.genadb.sdk.Mode
@@ -242,9 +244,47 @@ class ManagedScreensTest {
         assertTrue(ack.isAcknowledged("enroll-1"))
     }
 
-    private fun render(state: ManagedUiState) {
+    // #38: held sideways, the only button on the enrolment notice stays reachable.
+    @Test
+    @Config(qualifiers = "w640dp-h320dp-land")
+    fun landscapeReachesTheAcknowledgeButton() {
+        var acknowledged = 0
+        render(
+            ManagedUiState.Transition(DEFAULT_MANAGED_ORGANIZATION),
+            ManagedActions(acknowledge = { acknowledged++ }),
+        )
+
+        compose.onNodeWithText("I understand").performScrollTo().assertIsDisplayed().performClick()
+
+        assertEquals(1, acknowledged)
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h320dp-land")
+    fun landscapeReachesRecheckOnTheWaitingScreen() {
+        var rechecks = 0
+        render(
+            ManagedUiState.Waiting("Northstar QA", ManagedMissing.POLICY),
+            ManagedActions(recheckPolicy = { rechecks++ }),
+        )
+
+        compose.onNodeWithText("Recheck IT policy").performScrollTo().assertIsDisplayed().performClick()
+
+        assertEquals(1, rechecks)
+    }
+
+    // #38: without an organization name the sentence still starts with a capital letter.
+    @Test
+    fun transitionWithoutAnOrganizationNameStartsWithACapital() {
+        render(ManagedUiState.Transition(DEFAULT_MANAGED_ORGANIZATION))
+
+        compose.onNodeWithText("Your organization sent an enrollment token through Android device management.")
+            .assertExists()
+    }
+
+    private fun render(state: ManagedUiState, actions: ManagedActions = ManagedActions()) {
         compose.setContent {
-            MaterialTheme { ManagedContent(state) }
+            MaterialTheme { ManagedContent(state, actions) }
         }
     }
 
