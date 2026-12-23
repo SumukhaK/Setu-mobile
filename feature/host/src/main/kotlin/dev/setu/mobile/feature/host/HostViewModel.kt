@@ -5,12 +5,10 @@ import androidx.lifecycle.viewModelScope
 import dev.genadb.sdk.ConnectionState
 import dev.genadb.sdk.DeviceSession
 import dev.setu.mobile.core.setu.adbdUnreachable
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
@@ -18,7 +16,6 @@ import kotlin.math.ceil
 interface HostingActions {
     fun start()
     fun stop()
-    suspend fun pair(): String
     fun endSession(id: String): Boolean
 }
 
@@ -26,7 +23,6 @@ interface HostingActions {
 data class HostContentActions(
     val start: () -> Unit = {},
     val stop: () -> Unit = {},
-    val newCode: () -> Unit = {},
     val endSession: (String) -> Unit = {},
     val fixDebugger: () -> Unit = {},
 )
@@ -50,7 +46,6 @@ enum class HostStatus { IDLE, STARTING, ONLINE, RECONNECTING, BLOCKED, POLICY_MI
 sealed interface HostMessage {
     data object NoRelay : HostMessage
     data object NoManagedRelay : HostMessage
-    data object PairFailed : HostMessage
     data class RetryIn(val seconds: Long) : HostMessage
 }
 
@@ -62,27 +57,14 @@ class HostViewModel(
     private val sessions: StateFlow<List<DeviceSession>> = MutableStateFlow(emptyList()),
     private val showPairingCode: Boolean = true,
 ) : ViewModel() {
-    private data class ConnectionEmission(val state: ConnectionState, val token: Any = Any())
-
-    private data class PairFailure(val token: Any)
-
-    private val emission = connectionState
-        .map { ConnectionEmission(it) }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = ConnectionEmission(connectionState.value),
-        )
-
-    private val pairFailure = MutableStateFlow<PairFailure?>(null)
     private val ending = MutableStateFlow<Set<String>>(emptySet())
 
-    val uiState: StateFlow<HostUiState> = combine(emission, pairFailure, sessions, ending) {
-        current, failure, currentSessions, endingIds ->
+    val uiState: StateFlow<HostUiState> = combine(connectionState, sessions, ending) {
+        current, currentSessions, endingIds ->
         val ids = currentSessions.map { it.id }.toSet()
         uiStateOf(
-            current.state,
-            messageFor(current.state, failureVisible = failure?.token === current.token),
+            current,
+            messageFor(current),
             currentSessions,
             endingIds intersect ids,
         )
@@ -91,7 +73,7 @@ class HostViewModel(
         started = SharingStarted.Eagerly,
         initialValue = uiStateOf(
             connectionState.value,
-            messageFor(connectionState.value, false),
+            messageFor(connectionState.value),
             sessions.value,
             emptySet(),
         ),
@@ -117,25 +99,11 @@ class HostViewModel(
         }
     }
 
-    fun newCode() {
-        viewModelScope.launch {
-            try {
-                // The displayed code always comes from Online.pairingCode (P03).
-                actions.pair()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (expected: Exception) {
-                pairFailure.value = PairFailure(emission.value.token)
-            }
-        }
-    }
-
-    private fun messageFor(state: ConnectionState, failureVisible: Boolean): HostMessage? = when {
+    private fun messageFor(state: ConnectionState): HostMessage? = when {
         state is ConnectionState.Idle && !relayConfigured ->
             // The code is hidden exactly on managed phones, where only IT can add a relay.
             if (showPairingCode) HostMessage.NoRelay else HostMessage.NoManagedRelay
         state is ConnectionState.Reconnecting && state.retryInMs >= 0 -> retryMessage(state)
-        failureVisible -> HostMessage.PairFailed
         else -> null
     }
 

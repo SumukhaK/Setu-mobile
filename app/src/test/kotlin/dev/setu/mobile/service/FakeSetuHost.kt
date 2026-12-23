@@ -29,24 +29,11 @@ class FakeSetuHost : SetuHost {
     /** When set, [start] throws it after recording the call. */
     var startError: Exception? = null
 
-    /** Scripted result for [pair] (AT-06). */
-    var pairResult: String = "1234-567890"
-
-    /** When set, [pair] throws it after recording the call. */
-    var pairError: Exception? = null
-
-    var pairCount: Int = 0
-        private set
-
     /** Scripted result and recorded ids for [endSession] (AT-07). */
     var endSessionResult: Boolean = true
     val endedSessions = mutableListOf<String>()
 
-    override suspend fun pair(timeoutMs: Long): String {
-        pairCount++
-        pairError?.let { throw it }
-        return pairResult
-    }
+    override suspend fun pair(timeoutMs: Long): String = "1234-567890"
 
     override fun endSession(id: String): Boolean {
         endedSessions += id

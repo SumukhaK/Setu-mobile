@@ -57,21 +57,20 @@ class HostContentTest {
         assertEquals(1, stops)
     }
 
-    // P03: the code and the "New code" action exist only with a code from the agent.
+    // P01 / P03: the code is shown, with no control to renew it.
     @Test
-    fun p03OnlineWithCodeShowsCodeAndNewCodeAction() {
+    fun p03OnlineWithCodeShowsItWithoutARenewalControl() {
         render(state(HostStatus.ONLINE, deviceId = "dev-1", pairingCode = "1234-567890"))
 
         compose.onNodeWithText("1234-567890").assertExists()
         compose.onNodeWithText("Setu code: read it to the developer").assertExists()
-        compose.onNodeWithText("New code").assertExists()
+        compose.onAllNodesWithText("New code").assertCountEquals(0)
     }
 
     @Test
-    fun p03OnlineWithoutCodeHidesCodeAndNewCodeAction() {
+    fun p03OnlineWithoutCodeHidesTheCode() {
         render(state(HostStatus.ONLINE, deviceId = "dev-1"))
 
-        compose.onAllNodesWithText("New code").assertCountEquals(0)
         compose.onAllNodesWithText("Setu code: read it to the developer").assertCountEquals(0)
     }
 
@@ -189,15 +188,14 @@ class HostContentTest {
                 sessionRows = SessionRows(listOf(session)),
             ),
             onStop = { pressed += "stop" },
-            onNewCode = { pressed += "new" },
             onEndSession = { pressed += it },
         )
 
-        listOf("New code", "Stop hosting", "End session").forEach { button ->
+        listOf("Stop hosting", "End session").forEach { button ->
             compose.onNodeWithText(button).performScrollTo().assertIsDisplayed().performClick()
         }
 
-        assertEquals(listOf("new", "stop", "s1"), pressed)
+        assertEquals(listOf("stop", "s1"), pressed)
     }
 
     // AT-07 / P14: DOWN and LOST are distinct row states.
@@ -252,14 +250,13 @@ class HostContentTest {
         state: HostUiState,
         onStart: () -> Unit = {},
         onStop: () -> Unit = {},
-        onNewCode: () -> Unit = {},
         onEndSession: (String) -> Unit = {},
     ) {
         compose.setContent {
             MaterialTheme {
                 HostContent(
                     state,
-                    HostContentActions(onStart, onStop, onNewCode, onEndSession),
+                    HostContentActions(onStart, onStop, onEndSession),
                 )
             }
         }
