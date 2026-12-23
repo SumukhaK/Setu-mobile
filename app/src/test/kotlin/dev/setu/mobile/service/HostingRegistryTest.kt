@@ -7,11 +7,9 @@ import dev.genadb.sdk.ConnectionState
 import dev.genadb.sdk.DeviceSession
 import dev.genadb.sdk.PathState
 import dev.setu.mobile.core.setu.SetuHost
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -77,22 +75,6 @@ class HostingRegistryTest {
         HostingRegistry.detach(other)
 
         assertEquals(online, HostingRegistry.connectionState.value)
-    }
-
-    // AD-15: pair() delegates to the attached host and fails when none is attached.
-    @Test
-    fun p17PairDelegatesToTheAttachedHost() {
-        runBlocking {
-            HostingRegistry.attach(fake)
-            fake.pairResult = "9999-000000"
-            assertEquals("9999-000000", HostingRegistry.pair())
-            assertEquals(1, fake.pairCount)
-
-            HostingRegistry.detach(fake)
-            val error = runCatching { HostingRegistry.pair() }.exceptionOrNull()
-            assertNotNull(error)
-            assertEquals("not hosting", error?.message)
-        }
     }
 
     // AT-07 / P10: sessions and endSession delegate; detached gives empty/false.

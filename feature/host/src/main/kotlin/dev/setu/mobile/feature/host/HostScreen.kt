@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,25 +20,30 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.setu.mobile.feature.host.R
 
 @Composable
-fun HostScreen(viewModel: HostViewModel) {
+fun HostScreen(viewModel: HostViewModel, onFixDebugger: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HostContent(state, viewModel::start, viewModel::stop, viewModel::newCode, viewModel::endSession)
+    HostContent(
+        state,
+        HostContentActions(
+            start = viewModel::start,
+            stop = viewModel::stop,
+            endSession = viewModel::endSession,
+            fixDebugger = onFixDebugger,
+        ),
+    )
 }
 
+/** The whole page scrolls, so every button stays reachable on a short (landscape) screen. */
 @Composable
-fun HostContent(
-    state: HostUiState,
-    onStart: () -> Unit,
-    onStop: () -> Unit,
-    onNewCode: () -> Unit,
-    onEndSession: (String) -> Unit = {},
-) {
+fun HostContent(state: HostUiState, actions: HostContentActions) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        AdbdRecovery(state.adbdUnreachable, state.adbdEndpoint, actions.fixDebugger)
         Text(text = statusLabel(state.status), style = MaterialTheme.typography.titleLarge)
         if (state.status == HostStatus.ONLINE) {
             state.deviceId?.let { Text(stringResource(R.string.host_device_id, it)) }
@@ -51,25 +58,17 @@ fun HostContent(
                     fontSize = 32.sp,
                 )
             }
-            state.warning?.let { Text(stringResource(R.string.host_warning, it)) }
+            state.warning?.takeUnless { state.adbdUnreachable }?.let { Text(stringResource(R.string.host_warning, it)) }
         }
         state.message?.let { Text(messageText(it)) }
         if (state.status == HostStatus.IDLE) {
-            Button(onClick = onStart, enabled = state.canStart) { Text(stringResource(R.string.host_start)) }
-        }
-        if (state.status == HostStatus.ONLINE && state.pairingCode != null) {
-            Button(onClick = onNewCode) { Text(stringResource(R.string.host_new_code)) }
+            Button(onClick = actions.start, enabled = state.canStart) { Text(stringResource(R.string.host_start)) }
         }
         if (state.canStop) {
-            Button(onClick = onStop) { Text(stringResource(R.string.host_stop)) }
+            Button(onClick = actions.stop) { Text(stringResource(R.string.host_stop)) }
         }
         if (state.status == HostStatus.ONLINE) {
-            SessionsList(
-                state.sessions,
-                state.endingIds,
-                onEndSession,
-                modifier = Modifier.weight(1f),
-            )
+            SessionsList(state.sessions, state.endingIds, actions.endSession)
         }
     }
 }
@@ -89,6 +88,6 @@ private fun statusLabel(status: HostStatus): String = stringResource(
 @Composable
 private fun messageText(message: HostMessage): String = when (message) {
     HostMessage.NoRelay -> stringResource(R.string.host_no_relay)
-    HostMessage.PairFailed -> stringResource(R.string.host_pair_failed)
+    HostMessage.NoManagedRelay -> stringResource(R.string.host_no_managed_relay)
     is HostMessage.RetryIn -> stringResource(R.string.host_retry_in, message.seconds)
 }

@@ -10,7 +10,7 @@ SDK baseline: Setu-SDK v1.1.0 (`SumukhaK/Setu` tag `v1.1.0`, commit `921aded`)
 
 ## Pipeline
 
-- Architect/reviewer: Claude. Builders: one issue per PR, branch from latest `main`.
+- Architect/reviewer: Claude. Builders: one issue per PR, branch from latest `develop` and open the PR into `develop`. `main` moves only by a release PR from `develop`; see README "Branches and merging".
 - Builder prompt: generated from the selected issue plus `docs/prompts/task.md`. Desktop runs in parallel with its own prompt. Review fixes: `docs/REVIEW_FIX_PROMPT.md`.
 - Acceptance tests: Setu-Desktop `docs/JOURNEYS.md` P01–P22 (canonical for both apps). Screens: `docs/SCREENS.md` here.
 - SDK contract: https://github.com/SumukhaK/Setu/blob/v1.1.0/API_SPEC.md (§4 Android SDK, §4.4 notifications, §1.5 events).
@@ -20,7 +20,7 @@ SDK baseline: Setu-SDK v1.1.0 (`SumukhaK/Setu` tag `v1.1.0`, commit `921aded`)
 - Kotlin 2.1.21, AGP 8.9.3, Gradle 8.14.3, JVM 17, compileSdk/targetSdk 35, minSdk 29, Compose BOM 2025.05.01, detekt 1.23.8 (generated `config/detekt/detekt.yml`).
 - Layers: `ui` (Compose + ViewModel, `StateFlow` UDF) → `domain/usecase` → `data/repository` (`SetuHost`) → SDK. Only create a layer when a ticket needs it.
 - Gates: `./gradlew testDebugUnitTest detekt lint` and `./gradlew :app:assembleDebug`. Lint `warningsAsErrors` + `abortOnError`.
-- Tests: JUnit 4, Robolectric 4.15.1 (`@Config(sdk = [35])`), Turbine, coroutines-test. PR CI runs the Android checks; the builder also pastes gate output.
+- Tests: JUnit 4, Robolectric 4.15.1 (`@Config(sdk = [35])`), Turbine, coroutines-test. PR CI runs the Android checks (`Android CI`), and the `protect-develop` and `protect-main` rulesets require it to be green before merge. The builder also pastes gate output.
 - The Android SDK can't be downloaded in Claude's cloud session, so the reviewer relies on the builder's pasted gate output and reads the code.
 
 ## Directory map
@@ -30,13 +30,16 @@ settings.gradle.kts build.gradle.kts gradle.properties gradle/libs.versions.toml
 config/detekt/detekt.yml        generated defaults
 third_party/setu-android/       vendored setu-android-1.1.0.aar + README (sha256 c5d3b368…cf94c)
 app/                            :app, namespace dev.setu.mobile
-  src/main/kotlin/dev/setu/mobile/MainActivity.kt   Prepare / Host tabs; live HostingRegistry state
+  src/main/kotlin/dev/setu/mobile/MainActivity.kt   Device / Settings pages, Prepare / Host tabs; edge to edge
+  src/main/kotlin/dev/setu/mobile/HostTab.kt, SettingsTab.kt      wire the feature screens to live HostingRegistry state
+  src/main/kotlin/dev/setu/mobile/RelayStore.kt     relay address saved on this phone, else the build's
+  src/main/kotlin/dev/setu/mobile/AuditExport.kt    copies the audit log to the cache and shares the copy
   src/main/kotlin/dev/setu/mobile/service/HostingService.kt       FGS (specialUse), owns SDK lifecycle
   src/main/kotlin/dev/setu/mobile/service/HostingRegistry.kt      process-wide attached host state (AD-15)
   src/main/kotlin/dev/setu/mobile/service/HostingNotification.kt  publicText-only, VISIBILITY_SECRET
   src/main/res/values/strings.xml                                 channel name, FGS subtype
   src/test/.../service/FakeSetuHost.kt, HostingServiceTest.kt, HostingNotificationTest.kt, HostingRegistryTest.kt
-  src/main/res/xml/             backup_rules, data_extraction_rules (exclude everything)
+  src/main/res/xml/             backup_rules, data_extraction_rules (exclude everything), file_paths (audit export only)
   src/test/.../MainActivityTest.kt                  P01 UI (Robolectric)
 core/setu/                      :core:setu, namespace dev.setu.mobile.core.setu
   src/main/.../SetuHost.kt, SetuManagerHost.kt      SDK seam
@@ -48,6 +51,7 @@ core/readiness/                 :core:readiness, namespace dev.setu.mobile.core.
   src/main/AndroidManifest.xml  ACCESS_NETWORK_STATE, <queries> (5 vendor packages + battery settings action)
 feature/setup/                  :feature:setup (AT-05): DeviceProbe, SetupViewModel, SetupScreen/SetupContent, steps/, MiuiInstallHelp, SettingsIntents
 feature/host/                   :feature:host (AT-06): HostViewModel, HostScreen/HostContent; no SetuHost dependency
+feature/settings/               :feature:settings (AT-10): SettingsContent, RelayAddress, DeviceAuditContent; no SetuHost dependency
 index.html prototype.*          browser wireframe prototype (not app code)
 docs/                           SCREENS, TDD_TICKETS (index), TECHNICAL, PROCESS_MIGRATION, adr/, prompts/
 ```
@@ -55,14 +59,14 @@ docs/                           SCREENS, TDD_TICKETS (index), TECHNICAL, PROCESS
 ## Key public interfaces
 
 - `dev.setu.mobile.core.setu.SetuHost`: `connectionState: StateFlow<ConnectionState>`, `policyStatus: StateFlow<PolicyStatus>`, `sessions: StateFlow<List<DeviceSession>>`, `start(config: SetuConfig? = null)` (null reuses the last config), `stop()`, `refreshPolicy(): PolicyStatus`, `suspend fun pair(timeoutMs: Long = 30_000): String`.
-- `dev.setu.mobile.service.HostingRegistry` (object, AD-15): `connectionState: StateFlow<ConnectionState>` (attached host, else `Idle`), `suspend fun pair(): String`; `attach`/`detach` are internal and called only by `HostingService`.
+- `dev.setu.mobile.service.HostingRegistry` (object, AD-15): `connectionState: StateFlow<ConnectionState>` (attached host, else `Idle`), `sessions`, `policyStatus`, `recentAuditEvents`, `endSession(id)`; `attach`/`detach` are internal and called only by `HostingService`.
 - `dev.setu.mobile.feature.host.HostViewModel(connectionState, actions: HostingActions, relayConfigured)` → `uiState: StateFlow<HostUiState>`; `HostScreen`/`HostContent` render it.
 - `dev.setu.mobile.service.HostingService` (open): `HostingService.start(context, relayUrl)`, `HostingService.stop(context)`, `EXTRA_RELAY_URL`. `protected open fun createHost(): SetuHost` is the only `SetuManager.initialize` call. Restrictions broadcast → `refreshPolicy()` + `start(null)`. `NotConfigured` → `stopSelf()`. `START_NOT_STICKY`.
 - `HostingNotification.build(context, NotificationContent)`, `ensureChannel(context)`, `NOTIFICATION_ID = 1`, `CHANNEL_ID = "hosting"`.
-- App test double: `FakeSetuHost` (MutableStateFlows, `calls`, `starts`, `stopCount`, `startError`, scripted `pair()`). Service tests subclass `HostingService` and override `createHost()`.
+- App test double: `FakeSetuHost` (MutableStateFlows, `calls`, `starts`, `stopCount`, `startError`). Service tests subclass `HostingService` and override `createHost()`.
 - `SetuManagerHost(manager: SetuManager) : SetuHost`: delegation only.
 - Readiness (AT-03, pure): `enum Tri { YES, NO, UNKNOWN }`; `SetupPath` = `WirelessDebugging | UsbTcpip | Unsupported(Reason.USB_FALLBACK_FORBIDDEN)`; `detectSetupPath(sdkInt, onWifi, usbFallbackAllowed)`; `readiness(path, checks: DeviceChecks(developerOptions, wirelessDebugging, notifications, battery), state): ReadinessReport(path, steps: Map<Step, Tri>)` with `ready` = supported path and no step NO. `Step` = DEVELOPER_OPTIONS, WIRELESS_DEBUGGING, USB_TCPIP_ENDPOINT, NOTIFICATIONS, BATTERY, AGENT_REACHES_ADBD.
-- SDK evidence rules: `adbd_unreachable` warning → NO (wins over any endpoint); endpoint → YES; Online without either → UNKNOWN; non-Online → UNKNOWN. USB step YES only for `127.0.0.1:5555`. Agent YES overrides the wireless setting.
+- SDK evidence rules: warning starting `Wireless debugging unreachable` (check it with `ConnectionState.Online.adbdUnreachable` in `:core:setu`) → NO (wins over any endpoint); endpoint → YES; Online without either → UNKNOWN; non-Online → UNKNOWN. USB step YES only for `127.0.0.1:5555`. Agent YES overrides the wireless setting.
 - Readers (thin, Context-taking): `NetworkReader.onWifi()`, `DeveloperOptionsCheck.enabled()` (missing → NO), `WirelessDebuggingCheck.enabled()` (`adb_wifi_enabled`, UNKNOWN if missing or < API 30), `NotificationCheck.granted()`, `BatteryCheck.ignoringOptimizations()`. `RecheckOnResume(onRecheck): DefaultLifecycleObserver`.
 - Setup (AT-05): `DeviceProbe.read(): DeviceSnapshot(sdkInt, onWifi, checks, oem)`, `AndroidDeviceProbe(context)`. `SetupViewModel(probe, usbFallbackAllowed, connectionState: StateFlow<ConnectionState>)` → `uiState: StateFlow<SetupUiState(report, oem, canUnplugUsb)>`, `recheck()`. `SetupScreen(vm)` attaches `RecheckOnResume`; `SetupContent(state, destinations, SetupActions)` is what tests render. UI contract classes (`SetupActions`, `StepAction`) sit in `SetupViewModel.kt` because detekt `MatchingDeclarationName` rejects them beside composables.
 - OEM (AT-04): `oemOf(manufacturer, brand): Oem` (XIAOMI, SAMSUNG, COLOROS, OTHER; pure). `OemIntents(context).destinations(oem): List<SettingsDestination(purpose: AUTOSTART|BATTERY|APP_DETAILS, intent, vendorSpecific)>`: resolvable vendor entries, then system battery list if resolvable, then app details (always). Filters with `queryIntentActivities(MATCH_DEFAULT_ONLY)` because Robolectric's `resolveActivity` resolves any explicit component.
@@ -77,7 +81,7 @@ docs/                           SCREENS, TDD_TICKETS (index), TECHNICAL, PROCESS
 | `sessions`, `refreshPolicy()`, `start(null)` | `SetuManagerHost`, `HostingService` | AT-02 |
 | `SetuManager.initialize`, `SetuNotifications.content(...).publicText` | `HostingService`, `HostingNotification` | AT-02 |
 | `ACTION_APPLICATION_RESTRICTIONS_CHANGED` | `HostingService` receiver | AT-02 |
-| `ConnectionState.Online.adbdEndpoint`, `.warning` (`adbd_unreachable`) | `readiness()` | AT-03 |
+| `ConnectionState.Online.adbdEndpoint`, `.warning` (`Wireless debugging unreachable: …`, read through `.adbdUnreachable` in `:core:setu`) | `readiness()` | AT-03 |
 | `SetuManager.pair(timeoutMs)`, `ConnectionState.Online(deviceId, pairingCode, warning, path)`, `Reconnecting` | `SetuManagerHost`, `HostingRegistry`, `HostViewModel` | AT-06 |
 
 The SDK's permissions (INTERNET, network/wifi state, multicast) come in through the AAR manifest merge.
@@ -96,9 +100,12 @@ The SDK's permissions (INTERNET, network/wifi state, multicast) come in through 
 - AD-10 (AT-02): App tests that need SDK state use a `FakeSetuHost` (MutableStateFlows) in `app/src/test`. Only `:core:setu` tests run the real SDK with the fake agent.
 - AD-11 (AT-02): `startForeground(..., ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST)`, not `..._SPECIAL_USE` (API 34 constant trips lint at minSdk 29). The manifest declares `specialUse`, so behaviour is identical.
 - AD-12 (AT-03): No SDK or policy field controls the USB fallback. Readiness takes `usbFallbackAllowed: Boolean` as an input (default true). AT-09 supplies it from an app EMM restriction (`allow_usb_fallback`, default true).
+- AD-18: The Host tab has no control to renew the code (P01, P03). The agent changes it after each pairing and after three wrong tries. `SetuManager.pair()` only returns the current code, so a button on it did nothing.
+- AD-17 (AT-09): `ManagedRestrictions` (app) is the one place the app reads EMM restrictions; `res/xml/app_restrictions.xml` declares them. Any SDK key makes the phone managed even before the first start. A managed phone uses the EMM relay, else the build's, and never the relay saved in Solo, including when it is enrolled while hosting.
 - AD-13 (AT-04): `:core:readiness` has no UI. The MIUI install-recovery sheet moves to AT-05; AT-04 only detects `Oem.XIAOMI`. OEM switches (autostart, Never sleeping apps) can't be read, so they are not readiness steps: AT-05 shows them as guidance only (no confirm state). Only `Step.BATTERY` (from `isIgnoringBatteryOptimizations`) joins the report; the device checks travel as `DeviceChecks(developerOptions, wirelessDebugging, notifications, battery)` because detekt `LongParameterList` fires at 6 params. Vendor intents are offered only when they resolve; app details is always the last fallback. Never use `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
 - AD-14 (AT-05): Feature modules are `:feature:<name>` with a stateless `XContent(state, actions)` composable plus a thin stateful `XScreen`. ViewModels are built with `viewModel { }` initializers (no DI) and take their inputs as constructor params: `SetupViewModel` gets a `DeviceProbe`, `usbFallbackAllowed` and a `StateFlow<ConnectionState>`. AT-06 replaces the constant `Idle` with the live `HostingRegistry.connectionState`.
-- AD-15 (AT-06): Live SDK state reaches the UI through `HostingRegistry` (app, process-wide): `HostingService` attaches its `SetuHost` after `createHost()` and detaches in `onDestroy`; `connectionState` is the attached host's state or `Idle`. UI never calls `SetuManager.getInstance` (it would create a second default instance). Feature modules don't depend on `SetuHost`: they take `StateFlow<ConnectionState>` plus an actions interface, and `:app` adapts. Start/stop still go only through `HostingService` (AD-1); `pair()` is read-side and goes through the registry. Solo relay URL comes from the build (`setu.relayUrl` Gradle property → `BuildConfig.SETU_RELAY_URL`) until AT-10.
+- AD-15 (AT-06): Live SDK state reaches the UI through `HostingRegistry` (app, process-wide): `HostingService` attaches its `SetuHost` after `createHost()` and detaches in `onDestroy`; `connectionState` is the attached host's state or `Idle`. UI never calls `SetuManager.getInstance` (it would create a second default instance). Feature modules don't depend on `SetuHost`: they take `StateFlow<ConnectionState>` plus an actions interface, and `:app` adapts. Start/stop still go only through `HostingService` (AD-1). The Solo relay is the address saved in Settings (`RelayStore`), else the build's (`setu.relayUrl` Gradle property → `BuildConfig.SETU_RELAY_URL`).
+- AD-16 (AT-10): The app keeps the SDK's audit default (`AuditMode.AUTO`): the log is on in Corporate and off in Solo. The audit screen says so, shows records read-only and never claims the log is intact; that check is `setu audit verify` on the exported file. Export shares a copy in the cache, so no other app can reach the SDK's state directory.
 
 ## Known technical debt
 

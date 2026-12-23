@@ -1,6 +1,7 @@
 package dev.setu.mobile.core.readiness
 
 import dev.genadb.sdk.ConnectionState
+import dev.setu.mobile.core.setu.adbdUnreachable
 
 enum class Step {
     DEVELOPER_OPTIONS,
@@ -49,14 +50,14 @@ fun readiness(path: SetupPath, checks: DeviceChecks, state: ConnectionState): Re
 
 private fun agentStep(state: ConnectionState): Tri = when {
     state !is ConnectionState.Online -> Tri.UNKNOWN
-    state.warning?.contains("adbd_unreachable") == true -> Tri.NO
+    state.adbdUnreachable -> Tri.NO
     state.adbdEndpoint != null -> Tri.YES
     else -> Tri.UNKNOWN
 }
 
 private fun usbEndpointStep(state: ConnectionState): Tri = when {
     state !is ConnectionState.Online -> Tri.UNKNOWN
-    state.warning?.contains("adbd_unreachable") == true -> Tri.NO
+    state.adbdUnreachable -> Tri.NO
     state.adbdEndpoint == LOOPBACK_ENDPOINT -> Tri.YES
     state.adbdEndpoint != null -> Tri.NO
     else -> Tri.UNKNOWN

@@ -5,12 +5,15 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.RestrictionsManager
+import android.os.Bundle
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import dev.genadb.sdk.ConnectionState
 import dev.genadb.sdk.DeviceSession
 import dev.genadb.sdk.GenAdbException
 import dev.genadb.sdk.SetuNotifications
+import dev.setu.mobile.BuildConfig
 import dev.setu.mobile.core.setu.SetuHost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -108,6 +111,42 @@ class HostingServiceTest {
 
         assertEquals(listOf("refreshPolicy", "start"), fake.calls)
         assertEquals(listOf<String?>(null), fake.starts)
+    }
+
+    // P07: a phone enrolled while hosting drops the relay that was saved in Solo.
+    @Test
+    fun p07EnrollingWhileHostingDropsTheSoloRelay() {
+        create()
+        fake.starts.clear()
+        restrict(Bundle().apply { putString("enroll_token", "enroll-1") })
+
+        app.sendBroadcast(Intent(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED))
+        idle()
+
+        assertEquals(listOf(BuildConfig.SETU_RELAY_URL), fake.starts.map { it?.relayUrl })
+    }
+
+    // P07: without a token the SDK stays in Solo, so a managed phone must not keep hosting.
+    @Test
+    fun p07ManagedRelayWithoutATokenStopsSoloHosting() = assertStopsHosting("relay_url", "wss://relay.test/")
+
+    @Test
+    fun p07PolicyWithoutATokenStopsSoloHosting() = assertStopsHosting("policy_json", "{}")
+
+    private fun assertStopsHosting(key: String, value: String) {
+        val service = start("wss://relay.test/")
+        fake.starts.clear()
+
+        restrict(Bundle().apply { putString(key, value) })
+        app.sendBroadcast(Intent(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED))
+        idle()
+
+        assertTrue(fake.starts.isEmpty())
+        assertTrue(shadowOf(service).isStoppedBySelf)
+    }
+
+    private fun restrict(values: Bundle) {
+        shadowOf(app.getSystemService(RestrictionsManager::class.java)).setApplicationRestrictions(values)
     }
 
     // AT-02 error path: NotConfigured (no relay yet) stops the service instead of crashing.

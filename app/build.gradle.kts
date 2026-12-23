@@ -65,6 +65,8 @@ dependencies {
     implementation(project(":core:setu"))
     implementation(project(":feature:setup"))
     implementation(project(":feature:host"))
+    implementation(project(":feature:managed"))
+    implementation(project(":feature:settings"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(platform(libs.androidx.compose.bom))

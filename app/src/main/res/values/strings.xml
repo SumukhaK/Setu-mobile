@@ -2,4 +2,14 @@
 <resources>
     <string name="hosting_channel_name">Remote debugging</string>
     <string name="fgs_subtype">Hosts an encrypted remote ADB debugging session for a paired desktop</string>
+    <string name="nav_device">Device</string>
+    <string name="nav_settings">Settings</string>
+    <string name="tab_prepare">Prepare</string>
+    <string name="tab_host">Host</string>
+    <string name="audit_share_title">Export audit log</string>
+    <string name="restriction_relay_url">Relay address</string>
+    <string name="restriction_enroll_token">Enrollment token</string>
+    <string name="restriction_policy_json">Device policy (JSON)</string>
+    <string name="restriction_relay_pin">Relay certificate pin</string>
+    <string name="restriction_allow_usb_fallback">Allow setup over USB when Wireless debugging is unavailable</string>
 </resources>

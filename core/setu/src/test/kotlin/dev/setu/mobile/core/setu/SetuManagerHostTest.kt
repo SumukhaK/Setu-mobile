@@ -2,6 +2,8 @@ package dev.setu.mobile.core.setu
 
 import androidx.test.core.app.ApplicationProvider
 import dev.genadb.sdk.ConnectionState
+import dev.genadb.sdk.GenAdbException
+import dev.genadb.sdk.ManagedPolicy
 import dev.genadb.sdk.Mode
 import dev.genadb.sdk.SetuConfig
 import dev.genadb.sdk.SetuManager
@@ -76,6 +78,28 @@ class SetuManagerHostTest {
         assertNull(launcher.launches.poll(200, TimeUnit.MILLISECONDS))
     }
 
+    // AT-09: the SDK refuses to mint a pairing code for a corporate/managed device.
+    @Test
+    fun corporateHostPairIsUnavailable() = runBlocking {
+        val launcher = FakeAgentLauncher()
+        val host = host(
+            launcher,
+            FakePolicyProvider(
+                ManagedPolicy(
+                    relayUrl = "wss://relay.test/",
+                    enrollmentToken = "enroll-1",
+                    policyJson = "{}",
+                ),
+            ),
+        )
+        assertEquals(Mode.CORPORATE, host.refreshPolicy().mode)
+
+        val error = runCatching { host.pair() }.exceptionOrNull()
+
+        assertTrue(error is GenAdbException.PairingUnavailable)
+        host.stop()
+    }
+
     // Smoke: one launch, then scripted online + pairing_code lines reach Online.
     @Test
     fun startRunsOneAgentAndScriptedEventsReachOnline() = runBlocking {
@@ -93,6 +117,26 @@ class SetuManagerHostTest {
             host.connectionState.filterIsInstance<ConnectionState.Online>().first { it.pairingCode != null }
         }
         assertEquals(ConnectionState.Online(deviceId = "dev-1", pairingCode = "4321-908172"), online)
+        host.stop()
+    }
+
+    // AT-08: adbd_unreachable from the agent reads as unreachable until it reports an endpoint.
+    @Test
+    fun adbdUnreachableFollowsTheAgentEvents() = runBlocking {
+        val launcher = FakeAgentLauncher()
+        val host = host(launcher)
+
+        host.start(SetuConfig(relayUrl = "wss://relay.test/"))
+        val agent = launcher.awaitLaunch()
+        agent.emit("""{"event":"online","device_id":"dev-1"}""")
+        agent.emit("""{"event":"adbd_unreachable","reason":"refused"}""")
+        val online = host.connectionState.filterIsInstance<ConnectionState.Online>()
+        withTimeout(5_000) { online.first { it.adbdUnreachable } }
+
+        agent.emit("""{"event":"adbd_endpoint","addr":"127.0.0.1:5555"}""")
+        val recovered = withTimeout(5_000) { online.first { it.adbdEndpoint != null } }
+
+        assertFalse(recovered.adbdUnreachable)
         host.stop()
     }
 

@@ -13,6 +13,8 @@ import dev.genadb.sdk.GenAdbException
 import dev.genadb.sdk.SetuConfig
 import dev.genadb.sdk.SetuManager
 import dev.genadb.sdk.SetuNotifications
+import dev.setu.mobile.BuildConfig
+import dev.setu.mobile.ManagedRestrictions
 import dev.setu.mobile.core.setu.SetuHost
 import dev.setu.mobile.core.setu.SetuManagerHost
 import kotlinx.coroutines.MainScope
@@ -31,7 +33,9 @@ open class HostingService : Service() {
     private val restrictionsReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             host.refreshPolicy()
-            startHost(relayUrl = null)
+            // The last start may have used a relay saved in Solo; a managed phone must drop it.
+            val managed = ManagedRestrictions.read(context).managed
+            startHost(relayUrl = if (managed) BuildConfig.SETU_RELAY_URL else null)
         }
     }
 
@@ -86,6 +90,11 @@ open class HostingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun startHost(relayUrl: String?) {
+        // Without a token the SDK would host in Solo, which a managed phone never may (P07).
+        if (ManagedRestrictions.read(this).needsEnrollmentToken) {
+            stopSelf()
+            return
+        }
         try {
             if (relayUrl != null) {
                 host.start(SetuConfig(relayUrl = relayUrl))
@@ -93,7 +102,7 @@ open class HostingService : Service() {
                 host.start()
             }
         } catch (ignored: GenAdbException.NotConfigured) {
-            // No relay URL is known yet; settings storage arrives in AT-10.
+            // Neither the app nor device management supplied a relay.
             stopSelf()
         }
     }
