@@ -25,6 +25,9 @@ data class ManagedRestrictions(
     val hasRelay: Boolean = false,
     val usbFallbackAllowed: Boolean = true,
 ) {
+    /** True when device management configured Setu but sent no enrollment token yet. */
+    val needsEnrollmentToken: Boolean get() = managed && enrollmentToken == null
+
     /** The SDK's status, which knows nothing about device management before the first start. */
     fun applyTo(policy: PolicyStatus): PolicyStatus = policy.copy(managed = policy.managed || managed)
 
