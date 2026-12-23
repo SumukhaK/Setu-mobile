@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
@@ -84,7 +85,12 @@ private fun SetuApp(actions: HostingActions, relayStore: RelayStore) {
         },
     ) { insets ->
         Column(
-            modifier = Modifier.padding(insets).consumeWindowInsets(insets).padding(horizontal = 16.dp),
+            // The bottom bar sets the bottom inset, so the keyboard needs its own padding.
+            modifier = Modifier
+                .padding(insets)
+                .consumeWindowInsets(insets)
+                .imePadding()
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(text = "Setu")

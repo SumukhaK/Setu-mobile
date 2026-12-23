@@ -31,6 +31,9 @@ class RelayAddressTest {
             "relay.example.test:70000",
             "relay example:7000",
             "relay.example.test:7000/path",
+            // java.net.URI parses these two without a scheme or a host.
+            "/ws://192.168.1.5:7000",
+            "192.168.1.5/ws://x",
         ).forEach { assertNull(it, normalizeRelayAddress(it)) }
     }
 

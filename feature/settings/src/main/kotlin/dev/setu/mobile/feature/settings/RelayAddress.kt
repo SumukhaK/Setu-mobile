@@ -21,7 +21,7 @@ private fun isRelayAddress(address: String): Boolean {
     val uri = parse(if (webSocket) address else "tcp://$address") ?: return false
     val validHost = !uri.host.isNullOrBlank() && uri.rawUserInfo == null
     val validShape = if (webSocket) {
-        uri.scheme.lowercase() in WEB_SOCKET_SCHEMES && (uri.port == -1 || uri.port in 1..MAX_PORT)
+        uri.scheme?.lowercase() in WEB_SOCKET_SCHEMES && (uri.port == -1 || uri.port in 1..MAX_PORT)
     } else {
         uri.port in 1..MAX_PORT && uri.rawPath.isEmpty() && uri.rawQuery == null && uri.rawFragment == null
     }
