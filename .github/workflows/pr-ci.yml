@@ -3,6 +3,9 @@ name: PR CI
 on:
   pull_request:
     types: [opened, synchronize]
+  # A pull request can only read caches saved by its own runs or by its base branch.
+  push:
+    branches: [develop]
 
 permissions:
   contents: read
@@ -20,5 +23,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
+      # Robolectric downloads its Android runtime here at test time, outside Gradle's cache.
+      - name: Cache the Robolectric runtime
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Run Android checks
         run: ./gradlew testDebugUnitTest detekt lint
