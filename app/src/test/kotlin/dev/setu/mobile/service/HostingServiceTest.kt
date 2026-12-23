@@ -118,13 +118,35 @@ class HostingServiceTest {
     fun p07EnrollingWhileHostingDropsTheSoloRelay() {
         create()
         fake.starts.clear()
-        shadowOf(app.getSystemService(RestrictionsManager::class.java))
-            .setApplicationRestrictions(Bundle().apply { putString("enroll_token", "enroll-1") })
+        restrict(Bundle().apply { putString("enroll_token", "enroll-1") })
 
         app.sendBroadcast(Intent(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED))
         idle()
 
         assertEquals(listOf(BuildConfig.SETU_RELAY_URL), fake.starts.map { it?.relayUrl })
+    }
+
+    // P07: without a token the SDK stays in Solo, so a managed phone must not keep hosting.
+    @Test
+    fun p07ManagedRelayWithoutATokenStopsSoloHosting() = assertStopsHosting("relay_url", "wss://relay.test/")
+
+    @Test
+    fun p07PolicyWithoutATokenStopsSoloHosting() = assertStopsHosting("policy_json", "{}")
+
+    private fun assertStopsHosting(key: String, value: String) {
+        val service = start("wss://relay.test/")
+        fake.starts.clear()
+
+        restrict(Bundle().apply { putString(key, value) })
+        app.sendBroadcast(Intent(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED))
+        idle()
+
+        assertTrue(fake.starts.isEmpty())
+        assertTrue(shadowOf(service).isStoppedBySelf)
+    }
+
+    private fun restrict(values: Bundle) {
+        shadowOf(app.getSystemService(RestrictionsManager::class.java)).setApplicationRestrictions(values)
     }
 
     // AT-02 error path: NotConfigured (no relay yet) stops the service instead of crashing.

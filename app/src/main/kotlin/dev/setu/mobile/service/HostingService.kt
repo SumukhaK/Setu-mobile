@@ -90,6 +90,11 @@ open class HostingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun startHost(relayUrl: String?) {
+        // Without a token the SDK would host in Solo, which a managed phone never may (P07).
+        if (ManagedRestrictions.read(this).needsEnrollmentToken) {
+            stopSelf()
+            return
+        }
         try {
             if (relayUrl != null) {
                 host.start(SetuConfig(relayUrl = relayUrl))

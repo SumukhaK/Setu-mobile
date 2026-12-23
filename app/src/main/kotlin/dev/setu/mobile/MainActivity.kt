@@ -162,7 +162,5 @@ private class ActivityHostingActions(
 
     override fun stop() = HostingService.stop(context)
 
-    override suspend fun pair(): String = HostingRegistry.pair()
-
     override fun endSession(id: String): Boolean = HostingRegistry.endSession(id)
 }

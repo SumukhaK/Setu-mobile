@@ -19,7 +19,7 @@ import java.io.File
 
 /**
  * Process-wide access to the attached host's state (AD-15). Only HostingService
- * attaches and detaches; the UI reads [connectionState] and calls [pair].
+ * attaches and detaches; the UI reads the state flows and calls [endSession].
  * Never call SetuManager.getInstance from the UI: it creates a second instance.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,8 +46,6 @@ object HostingRegistry {
 
     /** Null while nothing is hosting or auditing is off. */
     val auditLogFile: File? get() = attached.value?.auditLogFile
-
-    suspend fun pair(): String = attached.value?.pair() ?: error("not hosting")
 
     fun endSession(id: String): Boolean = attached.value?.endSession(id) ?: false
 

@@ -100,103 +100,18 @@ class HostViewModelTest {
         assertEquals(HostMessage.RetryIn(3), viewModel.uiState.value.message)
     }
 
-    // P03: the shown code is always the agent's Online.pairingCode, never pair()'s result.
+    // P03: only the agent changes the code, after each pairing and after three wrong tries.
     @Test
-    fun p03NewCodeNeverReplacesTheAgentsCode() = runTest {
+    fun p03TheCodeFollowsTheAgent() = runTest {
         val connection = MutableStateFlow<ConnectionState>(
             ConnectionState.Online(deviceId = "dev-1", pairingCode = "111111"),
         )
-        val actions = FakeActions().apply { pairResult = "999999" }
-        val viewModel = HostViewModel(connection, actions, relayConfigured = true)
+        val viewModel = HostViewModel(connection, FakeActions(), relayConfigured = true)
 
         viewModel.uiState.test {
             assertEquals("111111", awaitItem().pairingCode)
-            viewModel.newCode()
-            assertEquals(1, actions.pairCount)
             connection.value = ConnectionState.Online(deviceId = "dev-1", pairingCode = "222222")
             assertEquals("222222", awaitItem().pairingCode)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    // AT-06: a pair failure is a one-shot message, cleared by the next state emission.
-    @Test
-    fun p03PairFailureIsOneShot() = runTest {
-        val connection = MutableStateFlow<ConnectionState>(
-            ConnectionState.Online(deviceId = "dev-1", pairingCode = "111111"),
-        )
-        val actions = FakeActions().apply { pairError = IllegalStateException("boom") }
-        val viewModel = HostViewModel(connection, actions, relayConfigured = true)
-
-        viewModel.uiState.test {
-            assertNull(awaitItem().message)
-            viewModel.newCode()
-            assertEquals(HostMessage.PairFailed, awaitItem().message)
-            connection.value = ConnectionState.Online(deviceId = "dev-1", pairingCode = "222222")
-            assertNull(awaitItem().message)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    // AT-06 / P03: a later failure on a new state still shows PairFailed.
-    @Test
-    fun p03PairFailureReappearsAfterAReconnect() = runTest {
-        val online = ConnectionState.Online(deviceId = "dev-1", pairingCode = "111111")
-        val connection = MutableStateFlow<ConnectionState>(online)
-        val actions = FakeActions().apply { pairError = IllegalStateException("boom") }
-        val viewModel = HostViewModel(connection, actions, relayConfigured = true)
-
-        viewModel.uiState.test {
-            assertNull(awaitItem().message)
-            viewModel.newCode()
-            assertEquals(HostMessage.PairFailed, awaitItem().message)
-            connection.value =
-                ConnectionState.Reconnecting(attempt = 1, reason = null, retryInMs = -1)
-            assertNull(awaitItem().message)
-            viewModel.newCode()
-            assertEquals(HostMessage.PairFailed, awaitItem().message)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    // AT-06 / P03: a failure is invalidated by the next connection state, even after a successful pair.
-    @Test
-    fun p03PairFailureClearsAfterASuccessfulPairOnTheNextState() = runTest {
-        val connection = MutableStateFlow<ConnectionState>(
-            ConnectionState.Online(deviceId = "dev-1", pairingCode = "111111"),
-        )
-        val actions = FakeActions().apply { pairError = IllegalStateException("boom") }
-        val viewModel = HostViewModel(connection, actions, relayConfigured = true)
-
-        viewModel.uiState.test {
-            assertNull(awaitItem().message)
-            viewModel.newCode()
-            assertEquals(HostMessage.PairFailed, awaitItem().message)
-            actions.pairError = null
-            viewModel.newCode()
-            connection.value = ConnectionState.Online(deviceId = "dev-1", pairingCode = "222222")
-            assertNull(awaitItem().message)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    // AT-06 / P03: a failure never resurfaces when the same state is reached again after a reconnect.
-    @Test
-    fun p03PairFailureDoesNotResurfaceAfterReconnect() = runTest {
-        val online = ConnectionState.Online(deviceId = "dev-1", pairingCode = "111111")
-        val connection = MutableStateFlow<ConnectionState>(online)
-        val actions = FakeActions().apply { pairError = IllegalStateException("boom") }
-        val viewModel = HostViewModel(connection, actions, relayConfigured = true)
-
-        viewModel.uiState.test {
-            assertNull(awaitItem().message)
-            viewModel.newCode()
-            assertEquals(HostMessage.PairFailed, awaitItem().message)
-            connection.value =
-                ConnectionState.Reconnecting(attempt = 1, reason = null, retryInMs = -1)
-            assertNull(awaitItem().message)
-            connection.value = online
-            assertNull(awaitItem().message)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -305,10 +220,6 @@ class HostViewModelTest {
     private class FakeActions : HostingActions {
         var startCount = 0
         var stopCount = 0
-        var pairCount = 0
-            private set
-        var pairResult: String = "9999-000000"
-        var pairError: Throwable? = null
         var endSessionResult: Boolean = true
         var endSessionCount: Int = 0
             private set
@@ -320,12 +231,6 @@ class HostViewModelTest {
 
         override fun stop() {
             stopCount++
-        }
-
-        override suspend fun pair(): String {
-            pairCount++
-            pairError?.let { throw it }
-            return pairResult
         }
 
         override fun endSession(id: String): Boolean {

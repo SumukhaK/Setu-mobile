@@ -95,7 +95,6 @@ class AdbdRecoveryTest {
     private object NoActions : HostingActions {
         override fun start() = Unit
         override fun stop() = Unit
-        override suspend fun pair(): String = ""
         override fun endSession(id: String): Boolean = false
     }
 }
