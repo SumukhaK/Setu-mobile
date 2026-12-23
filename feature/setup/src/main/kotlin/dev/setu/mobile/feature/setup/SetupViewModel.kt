@@ -21,7 +21,11 @@ data class SetupUiState(
     val report: ReadinessReport,
     val oem: Oem,
     val canUnplugUsb: Boolean,
-)
+    val device: DeviceSummary = DeviceSummary(),
+    val hosting: Boolean = false,
+) {
+    val next: NextStep get() = nextStep(report, hosting)
+}
 
 data class StepAction(val label: String, val onClick: () -> Unit)
 
@@ -30,6 +34,7 @@ data class SetupActions(
     val openWirelessDebugging: () -> Unit,
     val fixNotifications: () -> Unit,
     val open: (SettingsDestination) -> Unit,
+    val host: () -> Unit = {},
 )
 
 class SetupViewModel(
@@ -66,6 +71,10 @@ class SetupViewModel(
             oem = device.oem,
             canUnplugUsb = report.path == SetupPath.UsbTcpip &&
                 report.steps[Step.USB_TCPIP_ENDPOINT] == Tri.YES,
+            device = device.summary,
+            hosting = state is ConnectionState.Starting ||
+                state is ConnectionState.Online ||
+                state is ConnectionState.Reconnecting,
         )
     }
 }

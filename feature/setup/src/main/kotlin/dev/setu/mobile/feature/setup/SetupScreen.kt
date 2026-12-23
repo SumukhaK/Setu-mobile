@@ -31,7 +31,7 @@ import dev.setu.mobile.feature.setup.steps.StepRow
 import dev.setu.mobile.feature.setup.steps.UsbBootstrapStep
 
 @Composable
-fun SetupScreen(viewModel: SetupViewModel) {
+fun SetupScreen(viewModel: SetupViewModel, onHost: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, viewModel) {
@@ -59,6 +59,7 @@ fun SetupScreen(viewModel: SetupViewModel) {
             }
         },
         open = { destination -> context.startActivity(destination.intent) },
+        host = onHost,
     )
 
     SetupContent(state, destinations, actions)
@@ -70,20 +71,36 @@ fun SetupContent(state: SetupUiState, destinations: List<SettingsDestination>, a
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = pathLabel(state.report.path),
-            style = MaterialTheme.typography.titleLarge,
-        )
+        DeviceCard(state.report.path, state.device)
         if (state.report.path is SetupPath.Unsupported) return@Column
+        Text(stringResource(R.string.setup_next_heading), style = MaterialTheme.typography.titleMedium)
+        NextStepCard(state.next, onContinue = continueAction(state.next, destinations, actions), onHost = actions.host)
+        Text(stringResource(R.string.setup_checks_heading), style = MaterialTheme.typography.titleMedium)
         state.report.steps.forEach { (step, stepState) ->
             StepFor(step, stepState, state, destinations, actions)
         }
         if (state.oem == Oem.XIAOMI) {
             MiuiInstallHelp(onOpenDeveloperOptions = actions.openDeveloperOptions)
         }
+    }
+}
+
+/** Null when the step has no Android screen to open; its row below explains what to do. */
+private fun continueAction(
+    next: NextStep,
+    destinations: List<SettingsDestination>,
+    actions: SetupActions,
+): (() -> Unit)? {
+    val step = (next as? NextStep.Required)?.step ?: (next as? NextStep.Recommended)?.step
+    return when (step) {
+        Step.DEVELOPER_OPTIONS -> actions.openDeveloperOptions
+        Step.WIRELESS_DEBUGGING, Step.AGENT_REACHES_ADBD -> actions.openWirelessDebugging
+        Step.NOTIFICATIONS -> actions.fixNotifications
+        Step.BATTERY -> destinations.firstOrNull()?.let { destination -> { actions.open(destination) } }
+        Step.USB_TCPIP_ENDPOINT, null -> null
     }
 }
 
@@ -145,11 +162,4 @@ private fun StepFor(
             body = stringResource(R.string.setup_step_agent_body),
         )
     }
-}
-
-@Composable
-private fun pathLabel(path: SetupPath): String = when (path) {
-    SetupPath.WirelessDebugging -> stringResource(R.string.setup_path_wireless)
-    SetupPath.UsbTcpip -> stringResource(R.string.setup_path_usb)
-    is SetupPath.Unsupported -> stringResource(R.string.setup_path_unsupported)
 }
