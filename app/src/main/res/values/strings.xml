@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hosting_channel_name">Remote debugging</string>
+    <string name="hosting_stop">Stop hosting</string>
     <string name="fgs_subtype">Hosts an encrypted remote ADB debugging session for a paired desktop</string>
     <string name="nav_device">Device</string>
     <string name="nav_settings">Settings</string>

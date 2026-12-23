@@ -58,6 +58,15 @@ class SetupContentTest {
         compose.onNodeWithText("You can unplug", substring = true).assertExists()
     }
 
+    // P04: the USB setup is lost on restart, and the guide says how to turn it off.
+    @Test
+    fun p04UsbGuideCoversRestartAndTurningItOff() {
+        render(state(SetupPath.UsbTcpip, usbSteps()))
+
+        compose.onNodeWithText("each time the phone restarts", substring = true).assertExists()
+        compose.onNodeWithText("run adb usb", substring = true).assertExists()
+    }
+
     // P04 OEM: the MIUI install help appears only for Xiaomi.
     @Test
     fun p04MiuiHelpOnlyForXiaomi() {

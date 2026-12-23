@@ -16,6 +16,7 @@ fun UsbBootstrapStep(canUnplugUsb: Boolean) {
         Text(stringResource(R.string.setup_usb_step_allow), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.setup_usb_step_tcpip), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.setup_usb_step_keep_cable), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.setup_usb_step_restart), style = MaterialTheme.typography.bodyMedium)
         Text(
             text = stringResource(
                 if (canUnplugUsb) R.string.setup_usb_unplug_ready else R.string.setup_usb_unplug_wait,
@@ -23,5 +24,6 @@ fun UsbBootstrapStep(canUnplugUsb: Boolean) {
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(stringResource(R.string.setup_usb_caution), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.setup_usb_finish), style = MaterialTheme.typography.bodySmall)
     }
 }

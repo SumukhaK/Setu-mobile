@@ -30,9 +30,11 @@
     <string name="setup_usb_step_allow">2. Allow USB debugging on the phone.</string>
     <string name="setup_usb_step_tcpip">3. On the computer, run adb tcpip 5555.</string>
     <string name="setup_usb_step_keep_cable">4. Keep the cable connected until Setu confirms.</string>
+    <string name="setup_usb_step_restart">5. Do this again each time the phone restarts.</string>
     <string name="setup_usb_unplug_wait">Don\'t unplug yet: waiting for the phone to report 127.0.0.1:5555.</string>
     <string name="setup_usb_unplug_ready">Setup confirmed. You can unplug the USB cable.</string>
     <string name="setup_usb_caution">Use only trusted networks. Don\'t forward port 5555.</string>
+    <string name="setup_usb_finish">When you\'re done, stop hosting, connect USB again and run adb usb on the computer to turn this off.</string>
 
     <string name="setup_battery_state_yes">Setu is exempt from battery optimisation.</string>
     <string name="setup_battery_state_no">Setu is optimised; the system may stop it in the background.</string>
