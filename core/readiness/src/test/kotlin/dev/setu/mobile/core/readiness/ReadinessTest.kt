@@ -31,6 +31,19 @@ class ReadinessTest {
         assertTrue(report.ready)
     }
 
+    // P04: once the debugger answers, a NO for Developer options is wrong, as seen on a Pixel 7.
+    @Test
+    fun p04AnAnsweringDebuggerSettlesDeveloperOptions() {
+        val checks = checks().copy(developerOptions = Tri.NO)
+        val online = ConnectionState.Online(deviceId = "dev-1", adbdEndpoint = "127.0.0.1:5555")
+
+        val answering = readiness(SetupPath.UsbTcpip, checks, online)
+        val idle = readiness(SetupPath.UsbTcpip, checks, ConnectionState.Idle)
+
+        assertEquals(Tri.YES, answering.steps[Step.DEVELOPER_OPTIONS])
+        assertEquals(Tri.NO, idle.steps[Step.DEVELOPER_OPTIONS])
+    }
+
     // P04/J2: adbd_unreachable is NO and blocks readiness even when the setting reads YES.
     @Test
     fun p04UnreachableAdbdIsNotReady() {

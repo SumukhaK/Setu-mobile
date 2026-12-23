@@ -39,6 +39,8 @@ data class HostUiState(
     val endingIds: Set<String> = emptySet(),
     val adbdEndpoint: String? = null,
     val adbdUnreachable: Boolean = false,
+    /** Set by the screen: the notification with Stop hosting is hidden (P06). */
+    val notificationsOff: Boolean = false,
 )
 
 enum class HostStatus { IDLE, STARTING, ONLINE, RECONNECTING, BLOCKED, POLICY_MISSING }

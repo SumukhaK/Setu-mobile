@@ -9,6 +9,8 @@
 
     <string name="host_device_id">Device ID: %1$s</string>
     <string name="host_code_label">Setu code: read it to the developer</string>
+    <string name="host_code_hint">They enter it in Setu Desktop. After pairing, that computer can connect again without a code.</string>
+    <string name="host_notifications_off">Notifications are off. Setu keeps hosting; come back here to stop it.</string>
     <string name="host_warning">Hosting warning: %1$s</string>
 
     <string name="host_adbd_unreachable">Setu is hosting, but ADB can\'t attach: Android\'s debugger is unreachable.</string>
@@ -29,6 +31,8 @@
     <string name="host_session_path_up">Path: up</string>
     <string name="host_session_path_down">Path: reconnecting</string>
     <string name="host_session_path_lost">Path: lost</string>
+    <string name="host_session_path_down_hint">Setu is holding this session while its connection recovers.</string>
+    <string name="host_session_path_lost_hint">Its ADB connection has closed. Attach again from Setu Desktop.</string>
     <string name="host_session_end">End session</string>
     <string name="host_session_ending">Ending…</string>
     <string name="host_unnamed_computer">Unnamed computer</string>

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import dev.genadb.sdk.AuditEvent
 import dev.genadb.sdk.ConnectionState
@@ -202,6 +203,17 @@ class MainActivityTest {
 
         compose.onNodeWithText("Corporate").assertExists()
         compose.onAllNodesWithText("Solo").assertCountEquals(0)
+    }
+
+    // P17: opening Setu while it hosts leads straight to Stop hosting.
+    @Test
+    fun p17OpeningWhileHostingShowsTheHostPage() {
+        host.connectionState.value = ConnectionState.Online(deviceId = "dev-1")
+        HostingRegistry.attach(host)
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Stop hosting").assertExists()
+        }
     }
 
     // P10: the fix opens the guidance for this phone's setup path (A08).
