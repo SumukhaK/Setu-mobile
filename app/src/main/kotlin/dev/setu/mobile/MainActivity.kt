@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.setu.mobile.feature.host.HostingActions
 import dev.setu.mobile.feature.setup.AndroidDeviceProbe
@@ -98,10 +97,9 @@ private fun SetuApp(actions: HostingActions, relayStore: RelayStore) {
                 SettingsTab(relayStore, onOpenReadiness = showReadiness)
             } else {
                 DevicePage(tab, onTab = { tab = it }) {
-                    val customRelay by relayStore.custom.collectAsStateWithLifecycle()
                     HostTab(
                         actions = actions,
-                        relayConfigured = relayStore.effective(customRelay).isNotBlank(),
+                        relayStore = relayStore,
                         onFixDebugger = showReadiness,
                     )
                 }
@@ -140,11 +138,12 @@ private fun DevicePage(tab: Int, onTab: (Int) -> Unit, hostTab: @Composable () -
 @Composable
 private fun PrepareTab() {
     val context = LocalContext.current.applicationContext
-    val setupViewModel = viewModel {
+    val restrictions by rememberManagedRestrictions()
+    val usbFallbackAllowed = restrictions.usbFallbackAllowed
+    val setupViewModel = viewModel(key = "setup-$usbFallbackAllowed") {
         SetupViewModel(
             probe = AndroidDeviceProbe(context),
-            // Placeholder until AT-09 supplies the EMM policy (AD-12).
-            usbFallbackAllowed = true,
+            usbFallbackAllowed = usbFallbackAllowed,
             connectionState = HostingRegistry.connectionState,
         )
     }
@@ -156,7 +155,10 @@ private class ActivityHostingActions(
     private val context: Context,
     private val relayStore: RelayStore,
 ) : HostingActions {
-    override fun start() = HostingService.start(context, relayStore.effective())
+    override fun start() {
+        val managed = ManagedRestrictions.read(context).managed
+        HostingService.start(context, relayStore.effective(managed))
+    }
 
     override fun stop() = HostingService.stop(context)
 

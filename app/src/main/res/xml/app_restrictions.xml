@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What device management can set. The SDK reads the first four; allow_usb_fallback is the app's own (AD-12). -->
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+    <restriction
+        android:defaultValue=""
+        android:key="relay_url"
+        android:restrictionType="string"
+        android:title="@string/restriction_relay_url" />
+    <restriction
+        android:defaultValue=""
+        android:key="enroll_token"
+        android:restrictionType="string"
+        android:title="@string/restriction_enroll_token" />
+    <restriction
+        android:defaultValue=""
+        android:key="policy_json"
+        android:restrictionType="string"
+        android:title="@string/restriction_policy_json" />
+    <restriction
+        android:defaultValue=""
+        android:key="relay_pin"
+        android:restrictionType="string"
+        android:title="@string/restriction_relay_pin" />
+    <restriction
+        android:defaultValue="true"
+        android:key="allow_usb_fallback"
+        android:restrictionType="bool"
+        android:title="@string/restriction_allow_usb_fallback" />
+</restrictions>

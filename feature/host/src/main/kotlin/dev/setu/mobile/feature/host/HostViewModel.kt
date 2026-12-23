@@ -49,6 +49,7 @@ enum class HostStatus { IDLE, STARTING, ONLINE, RECONNECTING, BLOCKED, POLICY_MI
 
 sealed interface HostMessage {
     data object NoRelay : HostMessage
+    data object NoManagedRelay : HostMessage
     data object PairFailed : HostMessage
     data class RetryIn(val seconds: Long) : HostMessage
 }
@@ -130,7 +131,9 @@ class HostViewModel(
     }
 
     private fun messageFor(state: ConnectionState, failureVisible: Boolean): HostMessage? = when {
-        state is ConnectionState.Idle && !relayConfigured -> HostMessage.NoRelay
+        state is ConnectionState.Idle && !relayConfigured ->
+            // The code is hidden exactly on managed phones, where only IT can add a relay.
+            if (showPairingCode) HostMessage.NoRelay else HostMessage.NoManagedRelay
         state is ConnectionState.Reconnecting && state.retryInMs >= 0 -> retryMessage(state)
         failureVisible -> HostMessage.PairFailed
         else -> null

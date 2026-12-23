@@ -20,8 +20,12 @@ class RelayStore(context: Context, private val builtIn: String = BuildConfig.SET
         saved.value = address
     }
 
-    /** What the next start uses; blank when no relay is known. */
-    fun effective(custom: String = saved.value): String = custom.ifBlank { builtIn }
+    /**
+     * The relay the app offers the SDK; blank when none is known. A managed phone
+     * never uses the address saved in Solo. An EMM relay wins over either in the SDK.
+     */
+    fun effective(managed: Boolean, custom: String = saved.value): String =
+        if (managed) builtIn else custom.ifBlank { builtIn }
 
     private companion object {
         const val PREFERENCES = "setu.settings"

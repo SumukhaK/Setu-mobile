@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -233,5 +234,65 @@ class MainActivityTest {
 
         compose.onNodeWithText("1 · agent_start").assertExists()
         compose.onNodeWithText("Export audit log").assertExists()
+    }
+
+    // AT-09: a relay from device management is enough to start; the build needs none.
+    @Test
+    fun relayFromDeviceManagementEnablesStartHosting() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        EnrollmentAckStore(context).acknowledge("enroll-1")
+        restrict {
+            putString("enroll_token", "enroll-1")
+            putString("policy_json", "{}")
+            putString("relay_url", "wss://relay.example.test")
+        }
+        compose.onNodeWithText("Host").performClick()
+
+        compose.onNodeWithText("Start hosting").assertIsEnabled()
+    }
+
+    // P07: the relay saved in Solo never carries over to a managed phone.
+    @Test
+    fun p07ManagedPhoneIgnoresTheRelaySavedInSolo() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        RelayStore(context).save("ws://192.168.1.20:8080")
+        EnrollmentAckStore(context).acknowledge("enroll-1")
+        restrict {
+            putString("enroll_token", "enroll-1")
+            putString("policy_json", "{}")
+        }
+        compose.onNodeWithText("Host").performClick()
+
+        compose.onNodeWithText("Start hosting").assertIsNotEnabled()
+        compose.onNodeWithText("Ask IT to add one.", substring = true).assertExists()
+    }
+
+    // P07: configuration without an enrollment token waits for IT instead of offering solo hosting.
+    @Test
+    fun p07ManagedRelayWithoutATokenWaitsForIt() {
+        restrict { putString("relay_url", "wss://relay.example.test") }
+        compose.onNodeWithText("Host").performClick()
+
+        compose.onNodeWithText("Missing: Enrollment token").assertExists()
+        compose.onAllNodesWithText("Start hosting").assertCountEquals(0)
+    }
+
+    // AD-12 / P04: device management can forbid the USB fallback. Robolectric's default network is mobile.
+    @Test
+    fun p04DeviceManagementCanForbidTheUsbFallback() {
+        compose.onAllNodesWithText("USB", substring = true).onFirst().assertExists()
+
+        restrict { putBoolean("allow_usb_fallback", false) }
+
+        compose.onNodeWithText("Developer options").assertDoesNotExist()
+    }
+
+    private fun restrict(values: Bundle.() -> Unit) {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        shadowOf(context.getSystemService(RestrictionsManager::class.java))
+            .setApplicationRestrictions(Bundle().apply(values))
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
     }
 }

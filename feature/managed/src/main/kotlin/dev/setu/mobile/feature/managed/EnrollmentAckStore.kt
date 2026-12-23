@@ -1,7 +1,6 @@
 package dev.setu.mobile.feature.managed
 
 import android.content.Context
-import android.content.RestrictionsManager
 import android.content.SharedPreferences
 import java.security.MessageDigest
 
@@ -40,13 +39,6 @@ class EnrollmentAckStore(
         private const val PREFERENCES = "setu.managed.enrollment"
         private const val KEY_ACKNOWLEDGED = "acknowledged_enrollment_sha256"
         private const val BYTE_MASK = 0xff
-
-        /** The EMM-provided enrollment token, or null when the device is not enrolled. */
-        fun currentEnrollmentToken(context: Context): String? =
-            context.getSystemService(RestrictionsManager::class.java)
-                ?.applicationRestrictions
-                ?.getString(ENROLLMENT_TOKEN_RESTRICTION)
-                ?.takeUnless { it.isBlank() }
 
         private fun preferences(context: Context): SharedPreferences =
             context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
