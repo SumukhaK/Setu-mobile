@@ -30,6 +30,14 @@ class DeveloperOptionsCheckTest {
         assertEquals(Tri.NO, DeveloperOptionsCheck(context).enabled())
     }
 
+    // P04: Android 17 reports 0 to apps even when the options are on, so it isn't evidence.
+    @Test
+    fun unknownWhenAndroid17ReportsZero() {
+        Settings.Global.putInt(context.contentResolver, key, 0)
+
+        assertEquals(Tri.UNKNOWN, DeveloperOptionsCheck(context, sdkInt = 37).enabled())
+    }
+
     // P04: a missing setting counts as disabled, never as an exception.
     @Test
     fun disabledWhenSettingIsMissing() {

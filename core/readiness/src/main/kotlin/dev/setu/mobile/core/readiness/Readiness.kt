@@ -27,7 +27,7 @@ fun readiness(path: SetupPath, checks: DeviceChecks, state: ConnectionState): Re
     if (path is SetupPath.Unsupported) return ReadinessReport(path, emptyMap())
 
     val agent = agentStep(state)
-    // A Pixel 7 (Android 17) read NO here while ADB worked; a debugger that answers settles it.
+    // Android 17 hides this setting from apps; a debugger that answers settles it.
     val developerOptions = if (agent == Tri.YES) Tri.YES else checks.developerOptions
     val sdkWireless = if (agent == Tri.YES) Tri.YES else checks.wirelessDebugging
     val steps = if (path is SetupPath.WirelessDebugging) {
