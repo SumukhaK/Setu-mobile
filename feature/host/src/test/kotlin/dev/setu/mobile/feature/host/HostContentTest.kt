@@ -2,16 +2,14 @@ package dev.setu.mobile.feature.host
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollToNode
 import dev.genadb.sdk.DeviceSession
 import dev.genadb.sdk.PathState
 import org.junit.Assert.assertEquals
@@ -158,9 +156,9 @@ class HostContentTest {
         compose.onAllNodesWithText("Transport: Unnamed computer").assertCountEquals(0)
     }
 
-    // AT-07 / P10: many sessions scroll while the status and code stay visible.
+    // AT-07 / P10: many sessions and the code can all be scrolled into view.
     @Test
-    fun p10ManySessionsScrollWithTheStatusAndCodeVisible() {
+    fun p10ManySessionsAndTheCodeAreReachable() {
         val sessions = (0 until 25).map { index ->
             DeviceSession("s$index", "desk-$index", "lan", "adb", 0, PathState.UP)
         }
@@ -173,11 +171,33 @@ class HostContentTest {
             ),
         )
 
-        compose.onNodeWithTag("sessionsList").performScrollToNode(
-            hasText("Connected as (unverified): desk-24"),
+        compose.onNodeWithText("Connected as (unverified): desk-24").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("1234-567890").performScrollTo().assertIsDisplayed()
+    }
+
+    // #38: held sideways, every button on the page can be scrolled into view and pressed.
+    @Test
+    @Config(qualifiers = "w640dp-h320dp-land")
+    fun landscapeReachesEveryButton() {
+        val pressed = mutableListOf<String>()
+        val session = DeviceSession("s1", "alice", "lan", "adb", 0, PathState.UP)
+        render(
+            state(
+                HostStatus.ONLINE,
+                deviceId = "dev-1",
+                pairingCode = "1234-567890",
+                sessionRows = SessionRows(listOf(session)),
+            ),
+            onStop = { pressed += "stop" },
+            onNewCode = { pressed += "new" },
+            onEndSession = { pressed += it },
         )
-        compose.onNodeWithText("Connected as (unverified): desk-24").assertExists()
-        compose.onNodeWithText("1234-567890").assertExists()
+
+        listOf("New code", "Stop hosting", "End session").forEach { button ->
+            compose.onNodeWithText(button).performScrollTo().assertIsDisplayed().performClick()
+        }
+
+        assertEquals(listOf("new", "stop", "s1"), pressed)
     }
 
     // AT-07 / P14: DOWN and LOST are distinct row states.
@@ -237,7 +257,10 @@ class HostContentTest {
     ) {
         compose.setContent {
             MaterialTheme {
-                HostContent(state, onStart, onStop, onNewCode, onEndSession)
+                HostContent(
+                    state,
+                    HostContentActions(onStart, onStop, onNewCode, onEndSession),
+                )
             }
         }
     }
