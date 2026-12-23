@@ -3,6 +3,9 @@
     <string name="hosting_channel_name">Remote debugging</string>
     <string name="hosting_stop">Stop hosting</string>
     <string name="fgs_subtype">Hosts an encrypted remote ADB debugging session for a paired desktop</string>
+    <string name="app_name">Setu</string>
+    <string name="mode_solo">Solo</string>
+    <string name="mode_corporate">Corporate</string>
     <string name="nav_device">Device</string>
     <string name="nav_settings">Settings</string>
     <string name="tab_prepare">Prepare</string>

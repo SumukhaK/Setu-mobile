@@ -23,13 +23,13 @@ object HostingNotification {
 
     fun build(context: Context, content: NotificationContent): Notification {
         val publicVersion = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setSmallIcon(R.drawable.ic_setu)
             .setContentTitle(content.title)
             .setContentText(content.publicText)
             .build()
 
         return Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setSmallIcon(R.drawable.ic_setu)
             .setContentTitle(content.title)
             .setContentText(content.publicText)
             .setVisibility(Notification.VISIBILITY_SECRET)

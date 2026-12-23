@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android needs before Compose runs; SetuTheme.kt holds the full palette. -->
+<resources>
+    <color name="setu_primary">#704266</color>
+    <color name="setu_surface">#FCF6EE</color>
+</resources>
