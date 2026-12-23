@@ -1,9 +1,6 @@
 package dev.setu.mobile.feature.setup
 
-import android.Manifest
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,9 +42,7 @@ fun SetupScreen(viewModel: SetupViewModel) {
 
     val context = LocalContext.current
     val destinations = remember(state.oem) { OemIntents(context).destinations(state.oem) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.recheck()
-    }
+    val requestNotifications = rememberNotificationRequest(onAnswered = viewModel::recheck)
     val actions = SetupActions(
         openDeveloperOptions = {
             val enabled = state.report.steps[Step.DEVELOPER_OPTIONS] ?: Tri.UNKNOWN
@@ -58,7 +53,7 @@ fun SetupScreen(viewModel: SetupViewModel) {
             val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 state.report.steps[Step.NOTIFICATIONS] == Tri.NO
             if (needsPermission) {
-                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                requestNotifications()
             } else {
                 context.startActivity(appNotificationSettingsIntent(context.packageName))
             }

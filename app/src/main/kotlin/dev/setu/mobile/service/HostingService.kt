@@ -65,6 +65,10 @@ open class HostingService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         startForeground(
             HostingNotification.NOTIFICATION_ID,
             HostingNotification.build(
@@ -112,12 +116,17 @@ open class HostingService : Service() {
 
     companion object {
         const val EXTRA_RELAY_URL = "dev.setu.mobile.extra.RELAY_URL"
+        private const val ACTION_STOP = "dev.setu.mobile.action.STOP_HOSTING"
 
         fun start(context: Context, relayUrl: String) {
             val intent = Intent(context, HostingService::class.java)
                 .putExtra(EXTRA_RELAY_URL, relayUrl)
             context.startForegroundService(intent)
         }
+
+        /** Stops hosting from the notification, which can only send an intent. */
+        fun stopIntent(context: Context): Intent =
+            Intent(context, HostingService::class.java).setAction(ACTION_STOP)
 
         fun stop(context: Context) {
             val intent = Intent(context, HostingService::class.java)

@@ -72,6 +72,17 @@ class HostingServiceTest {
         assertEquals(1, fake.starts.size)
     }
 
+    // A09, P17: Stop in the notification ends hosting without starting the host again.
+    @Test
+    fun a09NotificationStopEndsHosting() {
+        val service = start("wss://relay.test/")
+
+        service.onStartCommand(HostingService.stopIntent(app), 0, 2)
+
+        assertTrue(shadowOf(service).isStoppedBySelf)
+        assertEquals(1, fake.starts.size)
+    }
+
     // AT-02 start: without the extra the SDK reuses the last config, so start(null) is correct.
     @Test
     fun startWithoutExtraReusesLastConfig() {
