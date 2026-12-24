@@ -4,6 +4,33 @@
     <string name="setup_path_usb">USB setup (Android 10 or no Wi-Fi)</string>
     <string name="setup_path_unsupported">This phone can\'t use the USB fallback here. Contact IT or connect to a supported Wi-Fi network.</string>
 
+    <string name="setup_device_wifi">Android %1$s · Wi-Fi connected</string>
+    <string name="setup_device_no_wifi">Android %1$s · not on Wi-Fi</string>
+    <string name="setup_checks_heading">All readiness checks</string>
+
+    <string name="setup_next_heading">Your next step</string>
+    <string name="setup_next_continue">Continue setup</string>
+    <string name="setup_next_start">Start hosting</string>
+    <string name="setup_next_open_host">Open Host</string>
+    <string name="setup_next_developer_title">Turn on Developer options</string>
+    <string name="setup_next_developer_body">In Android Settings, tap Build number seven times. On some phones it\'s under Software information.</string>
+    <string name="setup_next_wireless_title">Turn on Wireless debugging</string>
+    <string name="setup_next_wireless_body">Stay on Wi-Fi, open Developer options and switch on Wireless debugging.</string>
+    <string name="setup_next_usb_title">Set up ADB over USB</string>
+    <string name="setup_next_usb_body">Setu can\'t reach the debugger at 127.0.0.1:5555. Follow the USB steps below.</string>
+    <string name="setup_next_debugger_title">Restart Android\'s debugger</string>
+    <string name="setup_next_debugger_body">Setu can\'t reach it. In Developer options, turn Wireless debugging off and on again.</string>
+    <string name="setup_next_notifications_title">Allow hosting notifications</string>
+    <string name="setup_next_notifications_body">You\'ll see when this phone is hosting and can stop it from the notification.</string>
+    <string name="setup_next_battery_title">Check battery restrictions</string>
+    <string name="setup_next_battery_body">Let Setu run in the background so Android doesn\'t stop hosting.</string>
+    <string name="setup_next_usb_check_title">Finish the USB steps, then start</string>
+    <string name="setup_next_usb_check_body">Do the USB steps below again if this phone has restarted. Setu checks the debugger once hosting starts.</string>
+    <string name="setup_next_ready_title">Ready to host</string>
+    <string name="setup_next_ready_body">Start when the developer is ready to connect.</string>
+    <string name="setup_next_hosting_title">This phone is hosting</string>
+    <string name="setup_next_hosting_body">The code, connected desktops and Stop hosting are on the Host page.</string>
+
     <string name="setup_step_developer_options">Developer options</string>
     <string name="setup_step_developer_options_body">Turn on Developer options under Settings, About phone: tap Build number seven times.</string>
     <string name="setup_step_wireless_debugging">Wireless debugging</string>
@@ -30,9 +57,11 @@
     <string name="setup_usb_step_allow">2. Allow USB debugging on the phone.</string>
     <string name="setup_usb_step_tcpip">3. On the computer, run adb tcpip 5555.</string>
     <string name="setup_usb_step_keep_cable">4. Keep the cable connected until Setu confirms.</string>
+    <string name="setup_usb_step_restart">5. Do this again each time the phone restarts.</string>
     <string name="setup_usb_unplug_wait">Don\'t unplug yet: waiting for the phone to report 127.0.0.1:5555.</string>
     <string name="setup_usb_unplug_ready">Setup confirmed. You can unplug the USB cable.</string>
     <string name="setup_usb_caution">Use only trusted networks. Don\'t forward port 5555.</string>
+    <string name="setup_usb_finish">When you\'re done, stop hosting, connect USB again and run adb usb on the computer to turn this off.</string>
 
     <string name="setup_battery_state_yes">Setu is exempt from battery optimisation.</string>
     <string name="setup_battery_state_no">Setu is optimised; the system may stop it in the background.</string>

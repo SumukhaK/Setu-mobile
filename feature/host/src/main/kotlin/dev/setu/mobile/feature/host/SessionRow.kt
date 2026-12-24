@@ -3,7 +3,10 @@ package dev.setu.mobile.feature.host
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,23 +28,29 @@ fun SessionRow(
     val transport = session.transport.ifBlank {
         stringResource(R.string.host_session_transport_unknown)
     }
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(stringResource(R.string.host_session_label, label))
-        Text(stringResource(R.string.host_session_transport, transport))
-        Text(pathLabel(session.path))
-        Button(onClick = { onEnd(session.id) }, enabled = !ending) {
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                if (ending) {
-                    stringResource(R.string.host_session_ending)
-                } else {
-                    stringResource(R.string.host_session_end)
-                },
+                stringResource(R.string.host_session_label, label),
+                style = MaterialTheme.typography.titleSmall,
             )
+            Text(
+                stringResource(R.string.host_session_transport, transport),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(pathLabel(session.path), style = MaterialTheme.typography.bodyMedium)
+            pathHint(session.path)?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
+            OutlinedButton(onClick = { onEnd(session.id) }, enabled = !ending) {
+                Text(stringResource(if (ending) R.string.host_session_ending else R.string.host_session_end))
+            }
         }
     }
+}
+
+private fun pathHint(path: PathState): Int? = when (path) {
+    PathState.UP -> null
+    PathState.DOWN -> R.string.host_session_path_down_hint
+    PathState.LOST -> R.string.host_session_path_lost_hint
 }
 
 @Composable

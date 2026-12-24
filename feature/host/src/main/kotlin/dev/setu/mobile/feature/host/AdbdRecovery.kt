@@ -14,7 +14,7 @@ fun AdbdRecovery(unreachable: Boolean, adbdEndpoint: String?, onFixDebugger: () 
     if (!unreachable && adbdEndpoint == null) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (unreachable) {
-            Text(stringResource(R.string.host_adbd_unreachable))
+            Notice(stringResource(R.string.host_adbd_unreachable), problem = true)
             Button(onClick = onFixDebugger) { Text(stringResource(R.string.host_adbd_fix)) }
         } else {
             Text(stringResource(R.string.host_adbd_endpoint, adbdEndpoint.orEmpty()))

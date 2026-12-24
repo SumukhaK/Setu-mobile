@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Setu" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/setu_primary</item>
+        <item name="android:colorAccent">@color/setu_primary</item>
+        <item name="android:windowBackground">@color/setu_surface</item>
+    </style>
+</resources>

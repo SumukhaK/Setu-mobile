@@ -3,9 +3,12 @@ package dev.setu.mobile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.setu.mobile.feature.host.HostScreen
@@ -61,6 +64,18 @@ fun HostTab(actions: HostingActions, relayStore: RelayStore, onFixDebugger: () -
                 showPairingCode = !managed,
             )
         }
-        HostScreen(hostViewModel, onFixDebugger = onFixDebugger)
+        HostScreen(hostViewModel, notificationsOff = notificationsOff(), onFixDebugger = onFixDebugger)
     }
+}
+
+/** Read again each time the person returns, because Android Settings can change it. */
+@Composable
+private fun notificationsOff(): Boolean {
+    val context = LocalContext.current
+    var off by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(context) {
+        off = !NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose {}
+    }
+    return off
 }

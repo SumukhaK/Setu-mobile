@@ -57,6 +57,21 @@ class HostContentTest {
         assertEquals(1, stops)
     }
 
+    // P06: with notifications blocked, the page says where to stop hosting.
+    @Test
+    fun p06HostingWithNotificationsOffSaysWhereToStop() {
+        render(state(HostStatus.ONLINE, deviceId = "dev-1").copy(notificationsOff = true))
+
+        compose.onNodeWithText("Notifications are off.", substring = true).assertExists()
+    }
+
+    @Test
+    fun p06IdleWithNotificationsOffShowsNoNotice() {
+        render(state(HostStatus.IDLE).copy(notificationsOff = true))
+
+        compose.onAllNodesWithText("Notifications are off.", substring = true).assertCountEquals(0)
+    }
+
     // P01 / P03: the code is shown, with no control to renew it.
     @Test
     fun p03OnlineWithCodeShowsItWithoutARenewalControl() {

@@ -6,11 +6,14 @@ import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
 import dev.genadb.sdk.ConnectionState
 import dev.genadb.sdk.SetuNotifications
+import dev.setu.mobile.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -56,6 +59,23 @@ class HostingNotificationTest {
             assertEquals(state.toString(), content.publicText, text(notification))
             assertEquals(state.toString(), content.publicText, text(requireNotNull(notification.publicVersion)))
         }
+    }
+
+    // A09: tapping the notification opens Setu, and its one action stops hosting.
+    @Test
+    fun a09OpensSetuAndOffersStop() {
+        val content = SetuNotifications.content(ConnectionState.Starting, emptyList())
+        val notification = HostingNotification.build(context, content)
+
+        val open = shadowOf(notification.contentIntent)
+        assertTrue(open.isActivity)
+        assertEquals(MainActivity::class.java.name, open.savedIntent.component?.className)
+
+        val stop = notification.actions.single()
+        assertEquals("Stop hosting", stop.title.toString())
+        val stopIntent = shadowOf(stop.actionIntent)
+        assertTrue(stopIntent.isService)
+        assertEquals(HostingService::class.java.name, stopIntent.savedIntent.component?.className)
     }
 
     private fun text(notification: Notification): String? =

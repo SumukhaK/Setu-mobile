@@ -3,6 +3,7 @@ package dev.setu.mobile.feature.host
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -26,7 +27,7 @@ fun SessionsList(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.host_sessions_title))
+        Text(stringResource(R.string.host_sessions_title), style = MaterialTheme.typography.titleMedium)
         if (sessions.isEmpty()) {
             Text(stringResource(R.string.host_sessions_empty))
         }

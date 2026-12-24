@@ -58,6 +58,15 @@ class SetupContentTest {
         compose.onNodeWithText("You can unplug", substring = true).assertExists()
     }
 
+    // P04: the USB setup is lost on restart, and the guide says how to turn it off.
+    @Test
+    fun p04UsbGuideCoversRestartAndTurningItOff() {
+        render(state(SetupPath.UsbTcpip, usbSteps()))
+
+        compose.onNodeWithText("each time the phone restarts", substring = true).assertExists()
+        compose.onNodeWithText("run adb usb", substring = true).assertExists()
+    }
+
     // P04 OEM: the MIUI install help appears only for Xiaomi.
     @Test
     fun p04MiuiHelpOnlyForXiaomi() {
@@ -115,6 +124,36 @@ class SetupContentTest {
         compose.onNodeWithText("Allow notifications").performScrollTo().performClick()
 
         assertTrue(fixed)
+    }
+
+    // A02: one step leads the page and opens the Android screen for it.
+    @Test
+    fun a02ContinueSetupOpensDeveloperOptions() {
+        var opened = 0
+        render(
+            state = state(SetupPath.WirelessDebugging, mapOf(Step.DEVELOPER_OPTIONS to Tri.NO)),
+            actions = actions(openDeveloperOptions = { opened++ }),
+        )
+
+        compose.onNodeWithText("Turn on Developer options").assertExists()
+        compose.onNodeWithText("Continue setup").performScrollTo().performClick()
+
+        assertEquals(1, opened)
+        compose.onAllNodesWithText("Start hosting").assertCountEquals(0)
+    }
+
+    @Test
+    fun a02ReadyPhoneOffersStartHosting() {
+        var started = 0
+        render(
+            state = state(SetupPath.WirelessDebugging, wirelessSteps()),
+            actions = actions().copy(host = { started++ }),
+        )
+
+        compose.onNodeWithText("Ready to host").assertExists()
+        compose.onNodeWithText("Start hosting").performScrollTo().performClick()
+
+        assertEquals(1, started)
     }
 
     // P05 phone half: no step ever asks for the system pairing code.
